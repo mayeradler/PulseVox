@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+AirDictate.Tests/bin/
+AirDictate.Tests/obj/
+
+# Visual Studio / Rider / VS Code user files
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Local secrets & settings (AirDictate stores settings in %APPDATA%\AirDictate\settings.json)
+settings.json
+*.env
+.env*
