@@ -1,8 +1,16 @@
-# Build outputs
-bin/
-obj/
-AirDictate.Tests/bin/
-AirDictate.Tests/obj/
+# Build outputs (.NET)
+**/bin/
+**/obj/
+
+# Android / Gradle outputs
+Android/.gradle/
+Android/build/
+Android/*/build/
+Android/local.properties
+*.keystore
+*.jks
+.idea/
+*.iml
 
 # Visual Studio / Rider / VS Code user files
 .vs/
