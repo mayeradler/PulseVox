@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="Assets/AirDictate.png" width="112" alt="AirDictate Icon" />
+  <img src="Assets/AirDictate.png" width="112" alt="PulseVox Icon" />
 </p>
 
-# AirDictate
+# PulseVox for Windows
 
-A lightweight, native **Windows (.NET 9 WPF)** system-tray AI dictation app powered by the **Google AI Studio (Gemini API)**.
+**System-wide push-to-talk powered by Gemini** — a lightweight, native **Windows (.NET 9 WPF)** system-tray AI dictation app *(currently built as `AirDictate.exe`)*.
 
 Hold your trigger key or mouse button anywhere on Windows, speak naturally, and release—AirDictate transcribes, strips filler words, applies self-corrections, and inserts clean text directly at your cursor.
 

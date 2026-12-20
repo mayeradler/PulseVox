@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="../Windows/Assets/AirDictate.png" width="104" alt="AirDictate Icon" />
+  <img src="../Windows/Assets/AirDictate.png" width="104" alt="PulseVox Icon" />
 </p>
 
-# AirDictate for Android
+# PulseVox for Android
 
-Native **Android Voice Keyboard (`InputMethodService`)** powered by **Google AI Studio (`gemini-transcribe-1`)**.
+**System-wide Voice Keyboard powered by Gemini Transcribe 1** — a native **Android `InputMethodService`** for Pixel and Android devices.
 
 Keep **Gboard** as your default keyboard—tap the bottom-right keyboard switcher icon anytime to open AirDictate's dark voice panel, speak naturally, and insert clean text directly at your cursor.
 
