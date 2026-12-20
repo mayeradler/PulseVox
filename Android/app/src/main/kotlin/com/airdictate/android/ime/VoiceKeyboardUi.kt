@@ -305,13 +305,13 @@ fun VoiceKeyboardPanel(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Keyboard,
-                        contentDescription = "Switch to Gboard",
+                        contentDescription = "Switch keyboard",
                         tint = AirTextPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Gboard",
+                        text = "Keyboard",
                         color = AirTextPrimary,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium,

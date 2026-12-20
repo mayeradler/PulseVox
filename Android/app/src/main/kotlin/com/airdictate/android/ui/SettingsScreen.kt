@@ -140,7 +140,7 @@ fun SettingsScreen(
         }
 
         // Setup Checklist Card
-        AirCard(title = "Pixel Setup Checklist") {
+        AirCard(title = "Setup Checklist") {
             ChecklistRow(
                 icon = Icons.Rounded.Mic,
                 title = "Microphone permission",
@@ -154,9 +154,9 @@ fun SettingsScreen(
                 icon = Icons.Rounded.Keyboard,
                 title = "Enable PulseVox Voice keyboard",
                 subtitle = if (isImeEnabled) {
-                    "Enabled — tap the bottom-right keyboard icon to switch from Gboard"
+                    "Enabled — tap the keyboard switcher icon anytime to use PulseVox"
                 } else {
-                    "Keep Gboard as default, just toggle PulseVox Voice on"
+                    "Keep your main keyboard as default, just toggle PulseVox Voice on"
                 },
                 isDone = isImeEnabled,
                 actionLabel = "Open",
@@ -303,7 +303,7 @@ fun SettingsScreen(
             )
             HorizontalDivider(color = AirBorder, modifier = Modifier.padding(vertical = 8.dp))
             SettingToggleRow(
-                title = "Auto-return to Gboard",
+                title = "Auto-return to previous keyboard",
                 subtitle = "Switch back to your previous keyboard after inserting text",
                 checked = settings.autoSwitchBackAfterDictation,
                 onCheckedChange = { checked ->
@@ -312,7 +312,7 @@ fun SettingsScreen(
             )
             HorizontalDivider(color = AirBorder, modifier = Modifier.padding(vertical = 8.dp))
             SettingToggleRow(
-                title = "Pixel haptics",
+                title = "Haptic feedback",
                 subtitle = "Subtle tactile tick on start, stop, and insert",
                 checked = settings.hapticsEnabled,
                 onCheckedChange = { checked ->

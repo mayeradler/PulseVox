@@ -24,10 +24,10 @@ Native **Windows (.NET 9 WPF)** system-tray dictation app *(currently built as `
 - **6 Built-In Chimes & Encrypted Key:** Adjustable volume/preview and local **Windows DPAPI** API key storage.
 
 ### Android — [`Android/`](Android/README.md)
-Native **Android Voice Keyboard (`InputMethodService`)** for Pixel and Android devices — **also works system-wide across every app** (Messages, WhatsApp, Gmail, Chrome, and more) right alongside Gboard:
+Native **Android Voice Keyboard (`InputMethodService`)** for Android devices — **also works system-wide across every app** (Messages, WhatsApp, Gmail, Chrome, and more) right alongside your default keyboard:
 - **Zero Floating Bubbles:** Tap the bottom-right keyboard switcher icon to open the dark glass voice panel in the keyboard area.
 - **Gemini Transcribe 1:** Fast HTTPS transcription via `gemini-transcribe-1` with direct cursor insertion (`InputConnection.commitText()`).
-- **Pixel-Friendly Controls:** Optional Auto-Listen on Switch, Auto-Return to Gboard, Pixel haptics, optional chimes, live 14-bar waveform, and one-tap Undo.
+- **Mobile-Friendly Controls:** Optional Auto-Listen on Switch, Auto-Return to Previous Keyboard, haptic feedback, optional chimes, live 14-bar waveform, and one-tap Undo.
 - **Encrypted Key Storage:** Saved locally with **Android Keystore** AES-256-GCM encryption.
 
 ## Getting Started
