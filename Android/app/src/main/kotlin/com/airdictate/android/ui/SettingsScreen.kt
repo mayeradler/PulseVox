@@ -117,7 +117,7 @@ fun SettingsScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.ic_airdictate_logo),
-                contentDescription = "AirDictate icon",
+                contentDescription = "PulseVox icon",
                 modifier = Modifier
                     .size(52.dp)
                     .clip(RoundedCornerShape(14.dp))
@@ -126,7 +126,7 @@ fun SettingsScreen(
             Spacer(Modifier.width(14.dp))
             Column {
                 Text(
-                    text = "AirDictate",
+                    text = "PulseVox",
                     color = AirTextPrimary,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
@@ -152,11 +152,11 @@ fun SettingsScreen(
             HorizontalDivider(color = AirBorder, modifier = Modifier.padding(vertical = 8.dp))
             ChecklistRow(
                 icon = Icons.Rounded.Keyboard,
-                title = "Enable AirDictate Voice keyboard",
+                title = "Enable PulseVox Voice keyboard",
                 subtitle = if (isImeEnabled) {
                     "Enabled — tap the bottom-right keyboard icon to switch from Gboard"
                 } else {
-                    "Keep Gboard as default, just toggle AirDictate Voice on"
+                    "Keep Gboard as default, just toggle PulseVox Voice on"
                 },
                 isDone = isImeEnabled,
                 actionLabel = "Open",
@@ -295,7 +295,7 @@ fun SettingsScreen(
         AirCard(title = "Keyboard Behavior") {
             SettingToggleRow(
                 title = "Auto-listen on switch",
-                subtitle = "Start recording immediately when switching to AirDictate",
+                subtitle = "Start recording immediately when switching to PulseVox",
                 checked = settings.autoListenOnSwitch,
                 onCheckedChange = { checked ->
                     onUpdateSettings { it.copy(autoListenOnSwitch = checked) }
@@ -355,7 +355,7 @@ fun SettingsScreen(
         // Quick Test Pad Card
         AirCard(title = "Quick Test Pad") {
             Text(
-                text = "Tap below, then tap the bottom-right keyboard icon to switch to AirDictate Voice and try a quick sentence.",
+                text = "Tap below, then tap the bottom-right keyboard icon to switch to PulseVox Voice and try a quick sentence.",
                 color = AirTextSecondary,
                 fontSize = 12.sp
             )

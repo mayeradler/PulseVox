@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onCopyHistory = { text ->
                         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("AirDictate", text))
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("PulseVox", text))
                         Toast.makeText(this, "Copied to clipboard", Toast.LENGTH_SHORT).show()
                     },
                     onClearHistory = {

@@ -194,7 +194,7 @@ fun VoiceKeyboardPanel(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Settings,
-                            contentDescription = "AirDictate Settings",
+                            contentDescription = "PulseVox Settings",
                             tint = AirTextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -217,7 +217,7 @@ fun VoiceKeyboardPanel(
                             "Add your Gemini API key"
                         },
                         subtitle = if (state.missingMicPermission) {
-                            "Grant microphone permission once in AirDictate settings to start dictating."
+                            "Grant microphone permission once in PulseVox settings to start dictating."
                         } else {
                             "Paste your Google AI Studio key once to enable Gemini Transcribe 1."
                         },

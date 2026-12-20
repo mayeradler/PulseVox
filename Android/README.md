@@ -6,7 +6,7 @@
 
 **System-wide Voice Keyboard powered by Gemini Transcribe 1** — a native **Android `InputMethodService`** for Pixel and Android devices.
 
-Keep **Gboard** as your default keyboard—tap the bottom-right keyboard switcher icon anytime to open AirDictate's dark voice panel, speak naturally, and insert clean text directly at your cursor.
+Keep **Gboard** as your default keyboard—tap the bottom-right keyboard switcher icon anytime to open PulseVox's dark voice panel, speak naturally, and insert clean text directly at your cursor.
 
 ## Features
 
@@ -17,7 +17,7 @@ Keep **Gboard** as your default keyboard—tap the bottom-right keyboard switche
 - **Live 14-Bar Waveform:** Responsive audio meter flanked around the mic button with optional **Auto-Listen on Switch** and **Auto-Return to Gboard**.
 - **Pixel Haptics & Optional Chimes:** Subtle tactile ticks by default, plus optional soft tones and volume control.
 - **Built-in Controls:** One-tap **Undo**, repeating **Backspace**, smart **Send/Search/Go/Enter**, and **Gboard** switch button.
-- **Recent History & Quick Test Pad:** Copy recent dictations or test right inside the AirDictate settings app.
+- **Recent History & Quick Test Pad:** Copy recent dictations or test right inside the PulseVox settings app.
 
 ## Build & Test
 
@@ -46,8 +46,8 @@ Copy `app-debug.apk` to your Pixel (Google Drive, Quick Share, or USB) and tap i
 
 ## First-Time Setup on Pixel
 
-1. Open **AirDictate** and follow the 3-step checklist:
+1. Open **PulseVox** and follow the 3-step checklist:
    - Grant **Microphone permission**.
-   - Tap **Open** to go to **Settings → System → Keyboard → On-screen keyboard** and toggle **AirDictate Voice** ON *(keep Gboard as your default!)*.
+   - Tap **Open** to go to **Settings → System → Keyboard → On-screen keyboard** and toggle **PulseVox Voice** ON *(keep Gboard as your default!)*.
    - Paste your **Google AI Studio API key** and tap **Save Key** → **Test**.
-2. In any app (Messages, WhatsApp, Gmail, Chrome, or the built-in Quick Test Pad), tap the tiny **keyboard switcher icon** in the bottom-right corner to switch to AirDictate Voice.
+2. In any app (Messages, WhatsApp, Gmail, Chrome, or the built-in Quick Test Pad), tap the tiny **keyboard switcher icon** in the bottom-right corner to switch to PulseVox Voice.
