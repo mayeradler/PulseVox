@@ -54,8 +54,8 @@ public partial class FloatingPillWindow : Window
         _autoHideTimer = new DispatcherTimer(DispatcherPriority.Normal);
         _autoHideTimer.Tick += OnAutoHideTick;
 
-        SizeChanged += (_, _) => PositionBottomCenter();
-        Loaded += (_, _) => PositionBottomCenter();
+        SizeChanged += (_, _) => PositionTopCenter();
+        Loaded += (_, _) => PositionTopCenter();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -80,16 +80,16 @@ public partial class FloatingPillWindow : Window
         {
             var rect = new WpfRectangle
             {
-                Width = 3,
-                Height = 4,
-                RadiusX = 1.5,
-                RadiusY = 1.5,
+                Width = 4.2,
+                Height = 6,
+                RadiusX = 2.1,
+                RadiusY = 2.1,
                 Fill = waveBrush,
-                Margin = new Thickness(i == 0 ? 0 : 2.2, 0, 0, 0),
+                Margin = new Thickness(i == 0 ? 0 : 3.2, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center
             };
             _bars[i] = rect;
-            _barHeights[i] = 4;
+            _barHeights[i] = 6;
             WaveformPanel.Children.Add(rect);
         }
     }
@@ -169,7 +169,7 @@ public partial class FloatingPillWindow : Window
         }
 
         UpdateLayout();
-        PositionBottomCenter();
+        PositionTopCenter();
         FadeInAndShow();
     }
 
@@ -201,9 +201,9 @@ public partial class FloatingPillWindow : Window
         {
             double wave = 0.55 + 0.45 * Math.Sin(_phase + i * 0.58);
             double raw = _smoothedLevel * BarWeights[i] * wave;
-            double desiredHeight = 4.0 + raw * 18.0; // 4px..22px
+            double desiredHeight = 5.5 + raw * 26.5; // 5.5px..32px
             _barHeights[i] += (desiredHeight - _barHeights[i]) * 0.45;
-            _bars[i].Height = Math.Clamp(_barHeights[i], 3.5, 22.0);
+            _bars[i].Height = Math.Clamp(_barHeights[i], 5.0, 32.0);
             _bars[i].Opacity = 0.55 + Math.Clamp(raw * 0.55, 0, 0.45);
         }
     }
@@ -272,7 +272,7 @@ public partial class FloatingPillWindow : Window
                 Duration = TimeSpan.FromMilliseconds(900)
             };
             yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(0)));
-            yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(-3.5, KeyTime.FromPercent(0.35)));
+            yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(-5.0, KeyTime.FromPercent(0.35)));
             yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(0.75)));
             yAnim.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1.0)));
 
@@ -337,15 +337,14 @@ public partial class FloatingPillWindow : Window
         FadeOutAndHide();
     }
 
-    private void PositionBottomCenter()
+    private void PositionTopCenter()
     {
         var workArea = SystemParameters.WorkArea;
         double width = ActualWidth > 0 ? ActualWidth : DesiredSize.Width;
-        double height = ActualHeight > 0 ? ActualHeight : DesiredSize.Height;
 
         Left = workArea.Left + (workArea.Width - width) / 2.0;
-        // Align visible pill bottom ~56px above taskbar work area (accounting for 18px shadow margin).
-        Top = workArea.Bottom - height - 56.0 + 18.0;
+        // Align visible pill top ~24px below the top of the work area (accounting for 20px top shadow margin).
+        Top = workArea.Top + 24.0 - 20.0;
     }
 
     protected override void OnClosed(EventArgs e)

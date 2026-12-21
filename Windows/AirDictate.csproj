@@ -9,6 +9,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>AirDictate</AssemblyName>
     <RootNamespace>AirDictate</RootNamespace>
+    <Product>PulseVox</Product>
+    <Description>System-wide push-to-talk powered by Gemini</Description>
+    <Version>1.0.0</Version>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>Assets\AirDictate.ico</ApplicationIcon>
   </PropertyGroup>

@@ -19,6 +19,15 @@ Hold your trigger key or mouse button anywhere on Windows, speak naturally, and 
 - **Encrypted API Key Storage:** Saved locally in `%APPDATA%\AirDictate\settings.json` using **Windows DPAPI** (`CurrentUser`). Never stored in plaintext or in this repo.
 - **Logitech G HUB Friendly:** Intentionally allows injected key events (`F13`–`F24`) so remapped mouse buttons work seamlessly.
 
+## Quick Download (No Setup Required)
+
+**[Download PulseVox.exe (Windows 64-bit)](https://github.com/mayeradler/PulseVox/releases/latest/download/PulseVox.exe)** · [All Releases](https://github.com/mayeradler/PulseVox/releases)
+
+1. Download and double-click **`PulseVox.exe`** — standalone single-file app (no installer or .NET runtime required).
+   - *Windows SmartScreen note:* Because the `.exe` is unsigned, Windows may show a one-time warning. Click **More info → Run anyway**.
+2. Grab a free or paid API key from [Google AI Studio](https://aistudio.google.com/apikey) and paste it into the Settings window that opens automatically.
+3. Choose your microphone, trigger button, and chime, then start dictating in any app.
+
 ## Requirements
 
 - Windows 10 / 11

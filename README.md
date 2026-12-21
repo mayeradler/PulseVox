@@ -14,10 +14,20 @@
 
 ---
 
+## Quick Start (Windows)
+
+**[Download PulseVox.exe (Windows 64-bit)](https://github.com/mayeradler/PulseVox/releases/latest/download/PulseVox.exe)** · [All Releases](https://github.com/mayeradler/PulseVox/releases)
+
+1. Download and double-click **`PulseVox.exe`** — it's a standalone single-file app with no installer or .NET runtime required. *(If Windows SmartScreen warns because the binary is unsigned, click **More info → Run anyway**.)*
+2. Grab a free or paid API key from [Google AI Studio](https://aistudio.google.com/apikey) and paste it into the Settings window that opens automatically.
+3. Pick your microphone and push-to-talk button, then start dictating in any app.
+
+---
+
 ## Platforms
 
 ### Windows — [`Windows/`](Windows/README.md)
-Native **Windows (.NET 9 WPF)** system-tray dictation app *(currently built as `AirDictate.exe`)*:
+Native **Windows (.NET 9 WPF)** system-tray dictation app *(standalone `PulseVox.exe` download on Releases; source builds as `AirDictate.exe`)*:
 - **System-Wide Push-to-Talk:** Works in any Windows app via clipboard-paste while automatically restoring your previous clipboard.
 - **Tap-vs-Hold (`200 ms` default):** Share **Mouse 4** between browser **Back** (quick click) and dictation (hold slightly longer).
 - **Pre-Warmed Mic & Live Waveform Pill:** Instant start with a non-focus-stealing dark glass floating pill and 14-bar live waveform.
