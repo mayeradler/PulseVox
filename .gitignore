@@ -21,7 +21,7 @@ Android/local.properties
 *.sln.docstates
 *.DotSettings.user
 
-# Local secrets & settings (PulseVox stores settings in %APPDATA%\PulseVox\settings.json)
+# Local secrets & settings (%APPDATA%\PulseVox\settings.json)
 settings.json
 *.env
 .env*
