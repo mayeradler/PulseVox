@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pulsevox.android.R
 import com.pulsevox.android.core.AppSettings
+import com.pulsevox.android.core.FeedbackLinks
 import com.pulsevox.android.core.HistoryEntry
 import com.pulsevox.android.ui.theme.PulseBg
 import com.pulsevox.android.ui.theme.PulseBorder
@@ -95,6 +96,9 @@ fun SettingsScreen(
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onCopyHistory: (String) -> Unit,
     onClearHistory: () -> Unit,
+    appVersion: String = FeedbackLinks.DEFAULT_VERSION,
+    onReportBug: () -> Unit = {},
+    onSendFeedback: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var apiKeyDraft by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
@@ -140,7 +144,7 @@ fun SettingsScreen(
         }
 
         // Setup Checklist Card
-        AirCard(title = "Setup Checklist") {
+        PulseCard(title = "Setup Checklist") {
             ChecklistRow(
                 icon = Icons.Rounded.Mic,
                 title = "Microphone permission",
@@ -178,7 +182,7 @@ fun SettingsScreen(
         }
 
         // Gemini API Card
-        AirCard(title = "Gemini API") {
+        PulseCard(title = "Gemini API") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -292,7 +296,7 @@ fun SettingsScreen(
         }
 
         // Keyboard Behavior Card
-        AirCard(title = "Keyboard Behavior") {
+        PulseCard(title = "Keyboard Behavior") {
             SettingToggleRow(
                 title = "Auto-listen on switch",
                 subtitle = "Start recording immediately when switching to PulseVox",
@@ -353,7 +357,7 @@ fun SettingsScreen(
         }
 
         // Quick Test Pad Card
-        AirCard(title = "Quick Test Pad") {
+        PulseCard(title = "Quick Test Pad") {
             Text(
                 text = "Tap below, then tap the bottom-right keyboard icon to switch to PulseVox Voice and try a quick sentence.",
                 color = PulseTextSecondary,
@@ -376,7 +380,7 @@ fun SettingsScreen(
         }
 
         // Recent Dictations Card
-        AirCard(
+        PulseCard(
             title = "Recent Dictations",
             headerAction = {
                 if (settings.history.isNotEmpty()) {
@@ -444,12 +448,49 @@ fun SettingsScreen(
             }
         }
 
+        // Feedback & Support Card
+        PulseCard(
+            title = "Feedback & Support",
+            headerAction = {
+                Text(
+                    text = "v$appVersion",
+                    color = PulseTextSecondary,
+                    fontSize = 12.sp
+                )
+            }
+        ) {
+            Text(
+                text = "Found a bug or have an idea? Open a pre-filled issue on GitHub (your API key and dictations are never included).",
+                color = PulseTextSecondary,
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(
+                    onClick = onReportBug,
+                    border = BorderStroke(1.dp, PulseBorder),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Report a Bug", color = PulseTextPrimary, fontSize = 12.5.sp)
+                }
+                OutlinedButton(
+                    onClick = onSendFeedback,
+                    border = BorderStroke(1.dp, PulseBorder),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Send Feedback", color = PulseTextPrimary, fontSize = 12.5.sp)
+                }
+            }
+        }
+
         Spacer(Modifier.height(12.dp))
     }
 }
 
 @Composable
-private fun AirCard(
+private fun PulseCard(
     title: String,
     headerAction: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
@@ -576,7 +617,8 @@ private fun SettingsScreenPreview() {
             onTestConnection = {},
             onUpdateSettings = {},
             onCopyHistory = {},
-            onClearHistory = {}
+            onClearHistory = {},
+            appVersion = "1.0.1"
         )
     }
 }

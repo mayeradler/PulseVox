@@ -5,6 +5,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
@@ -24,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pulsevox.android.core.AppSettings
+import com.pulsevox.android.core.FeedbackLinks
 import com.pulsevox.android.core.GeminiTranscribeClient
 import com.pulsevox.android.core.SettingsRepository
 import com.pulsevox.android.ui.SettingsScreen
@@ -52,6 +55,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settingsRepository = SettingsRepository.getInstance(this)
+        val appVersion = resolveAppVersion()
+        val osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         refreshSystemStatus()
 
         enableEdgeToEdge()
@@ -113,6 +118,19 @@ class MainActivity : ComponentActivity() {
                     },
                     onClearHistory = {
                         settingsRepository.clearHistory()
+                    },
+                    appVersion = appVersion,
+                    onReportBug = {
+                        openExternalUrl(
+                            FeedbackLinks.buildBugReportUrl(
+                                version = appVersion,
+                                osVersion = osVersion,
+                                modelId = settings.modelId
+                            )
+                        )
+                    },
+                    onSendFeedback = {
+                        openExternalUrl(FeedbackLinks.buildFeedbackUrl(version = appVersion))
                     }
                 )
             }
@@ -129,5 +147,27 @@ class MainActivity : ComponentActivity() {
         isImeEnabled = imm?.enabledInputMethodList?.any {
             it.packageName == packageName
         } == true
+    }
+
+    private fun resolveAppVersion(): String {
+        return try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0)
+            }
+            info.versionName?.takeIf { it.isNotBlank() } ?: FeedbackLinks.DEFAULT_VERSION
+        } catch (_: Exception) {
+            FeedbackLinks.DEFAULT_VERSION
+        }
+    }
+
+    private fun openExternalUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not open browser.", Toast.LENGTH_SHORT).show()
+        }
     }
 }
