@@ -17,7 +17,7 @@ Hold your trigger key or mouse button anywhere on Windows, speak naturally, and 
 - **Gemini Multimodal & Smart Transcription:** Supports `gemini-flash-latest`, `gemini-3.8-flash`, and `gemini-transcribe-1` (with custom vocabulary, writing styles, and active-window app context).
 - **6 Built-In Chime Sounds:** `Soft Glide`, `Bubble Pop`, `Glass Bell`, `Wood Tap`, `Two-Tone Chime`, and `Subtle Click`—44.1 kHz stereo with DAC wake-up padding and an adjustable volume slider + live preview.
 - **Encrypted API Key Storage:** Saved locally in `%APPDATA%\PulseVox\settings.json` using **Windows DPAPI** (`CurrentUser`). Never stored in plaintext or in this repo.
-- **Logitech G HUB Friendly:** Intentionally allows injected key events (`F13`–`F24`) so remapped mouse buttons work seamlessly.
+- **Remapped Mouse Button Friendly:** Intentionally allows injected key events (`F13`–`F24`) so you can remap a Back or side button in your mouse software to avoid accidentally triggering its original action.
 
 ## Quick Download (No Setup Required)
 
