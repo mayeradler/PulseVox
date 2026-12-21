@@ -75,7 +75,7 @@ public sealed class AppSettings
     public string ApiKey { get; set; } = string.Empty;
 
     public string EncryptedApiKey { get; set; } = string.Empty;
-    public string ModelId { get; set; } = "gemini-flash-latest";
+    public string ModelId { get; set; } = GeminiClient.DefaultModelId;
     public TriggerBinding Trigger { get; set; } = new();
     public TriggerMode TriggerMode { get; set; } = TriggerMode.PushToTalk;
     public int AudioDeviceNumber { get; set; } = -1; // -1 = Default

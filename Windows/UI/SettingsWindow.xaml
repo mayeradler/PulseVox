@@ -229,24 +229,10 @@
                         </Border>
 
                         <TextBlock Text="Model" Style="{StaticResource FieldLabel}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox x:Name="ModelComboBox"
-                                      Grid.Column="0"
-                                      Style="{StaticResource DarkComboBox}"
-                                      Height="38"
-                                      IsEditable="True"
-                                      Margin="0,0,8,0" />
-                            <Button x:Name="RefreshModelsButton"
-                                    Grid.Column="1"
-                                    Content="Refresh Models"
-                                    Style="{StaticResource SecondaryButton}"
-                                    Height="38"
-                                    Click="OnRefreshModelsClick" />
-                        </Grid>
+                        <ComboBox x:Name="ModelComboBox"
+                                  Style="{StaticResource DarkComboBox}"
+                                  Height="38"
+                                  IsEditable="False" />
                     </StackPanel>
                 </Border>
 

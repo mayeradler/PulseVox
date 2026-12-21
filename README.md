@@ -28,6 +28,7 @@
 
 ### Windows — [`Windows/`](Windows/README.md)
 Native **Windows (.NET 9 WPF)** system-tray dictation app:
+- **Standard & Live Dictation Modes:** Choose between **`gemini-transcribe-1`** (fast batch REST transcription, paste on release) and **`gemini-transcribe-live-1`** (real-time WebSocket streaming that expands a live transcript right underneath the waveform as you speak, then pastes cleanly on release).
 - **System-Wide Push-to-Talk:** Works in any Windows app via clipboard-paste while automatically restoring your previous clipboard.
 - **Tap-vs-Hold (`200 ms` default):** Share **Mouse 4** between browser **Back** (quick click) and dictation (hold slightly longer).
 - **Pre-Warmed Mic & Live Waveform Pill:** Instant start with a non-focus-stealing dark glass floating pill and 14-bar live waveform.

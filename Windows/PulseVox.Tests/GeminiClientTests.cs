@@ -56,12 +56,14 @@ public sealed class GeminiClientTests
         Assert.Null(payload["generationConfig"]!["thinkingConfig"]);
     }
 
-    [Fact]
-    public void BuildPayload_ForTranscribeModel_UsesAudioTranscriptionConfig()
+    [Theory]
+    [InlineData("gemini-transcribe-1")]
+    [InlineData("gemini-3.5-transcribe")]
+    public void BuildPayload_ForTranscribeModel_UsesAudioTranscriptionConfig(string modelId)
     {
         var payload = GeminiClient.BuildGenerateContentPayload(
             SampleWav,
-            "gemini-transcribe-1",
+            modelId,
             DictationStyle.NaturalClean,
             "",
             null,
@@ -178,7 +180,7 @@ public sealed class GeminiClientTests
     }
 
     [Fact]
-    public void ParseAvailableModels_FiltersAndPrioritizesTranscribeAndFlash()
+    public void ParseAvailableModels_FiltersToCuratedModelsOnly()
     {
         const string json = """
         {
@@ -186,16 +188,16 @@ public sealed class GeminiClientTests
             { "name": "models/text-embedding-004", "supportedGenerationMethods": ["embedContent"] },
             { "name": "models/gemini-2.5-pro", "supportedGenerationMethods": ["generateContent"] },
             { "name": "models/gemini-flash-latest", "supportedGenerationMethods": ["generateContent"] },
+            { "name": "models/gemini-transcribe-live-1", "supportedGenerationMethods": ["generateContent"] },
             { "name": "models/gemini-transcribe-1", "supportedGenerationMethods": ["generateContent"] }
           ]
         }
         """;
 
         var models = GeminiClient.ParseAvailableModels(json);
-        Assert.Equal(3, models.Count);
+        Assert.Equal(2, models.Count);
         Assert.Equal("gemini-transcribe-1", models[0]);
-        Assert.Equal("gemini-flash-latest", models[1]);
-        Assert.Equal("gemini-2.5-pro", models[2]);
+        Assert.Equal("gemini-transcribe-live-1", models[1]);
     }
 
     private sealed class StubHttpMessageHandler : HttpMessageHandler

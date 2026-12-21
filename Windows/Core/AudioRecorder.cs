@@ -112,6 +112,7 @@ internal sealed class AudioRecorder : IAudioRecorder
     private bool _isMicTesting;
 
     public event Action<float>? LevelChanged;
+    public event Action<byte[]>? PcmChunkAvailable;
 
     public bool IsRecording
     {
@@ -193,6 +194,7 @@ internal sealed class AudioRecorder : IAudioRecorder
     {
         StopMicTest();
 
+        byte[]? preRollToEmit = null;
         lock (_sync)
         {
             FinalizeWriterLocked();
@@ -212,6 +214,7 @@ internal sealed class AudioRecorder : IAudioRecorder
                 if (preRoll.Length > 0)
                 {
                     _wavWriter.Write(preRoll, 0, preRoll.Length);
+                    preRollToEmit = preRoll;
                     float preRollRms = CalculateRms(preRoll, preRoll.Length);
                     if (preRollRms > _peakRms)
                     {
@@ -232,6 +235,11 @@ internal sealed class AudioRecorder : IAudioRecorder
             {
                 OpenWaveInLocked(deviceNumber);
             }
+        }
+
+        if (preRollToEmit is { Length: > 0 })
+        {
+            PcmChunkAvailable?.Invoke(preRollToEmit);
         }
     }
 
@@ -396,6 +404,8 @@ internal sealed class AudioRecorder : IAudioRecorder
 
         float normalizedLevel;
         bool emitLevel = false;
+        byte[]? pcmChunk = null;
+        bool wantChunk = PcmChunkAvailable is not null;
 
         lock (_sync)
         {
@@ -410,6 +420,11 @@ internal sealed class AudioRecorder : IAudioRecorder
 
             float rms = CalculateRms(e.Buffer, e.BytesRecorded);
             _wavWriter.Write(e.Buffer, 0, e.BytesRecorded);
+            if (wantChunk)
+            {
+                pcmChunk = new byte[e.BytesRecorded];
+                Buffer.BlockCopy(e.Buffer, 0, pcmChunk, 0, e.BytesRecorded);
+            }
             if (rms > _peakRms)
             {
                 _peakRms = rms;
@@ -419,6 +434,11 @@ internal sealed class AudioRecorder : IAudioRecorder
             _smoothedLevel = (_smoothedLevel * 0.65f) + (target * 0.35f);
             normalizedLevel = _smoothedLevel;
             emitLevel = true;
+        }
+
+        if (pcmChunk is not null)
+        {
+            PcmChunkAvailable?.Invoke(pcmChunk);
         }
 
         if (emitLevel)

@@ -11,7 +11,7 @@
     <RootNamespace>PulseVox</RootNamespace>
     <Product>PulseVox</Product>
     <Description>System-wide push-to-talk powered by Gemini</Description>
-    <Version>1.0.1</Version>
+    <Version>2.0.0</Version>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>Assets\PulseVox.ico</ApplicationIcon>
   </PropertyGroup>

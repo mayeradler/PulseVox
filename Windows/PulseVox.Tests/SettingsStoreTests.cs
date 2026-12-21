@@ -25,7 +25,7 @@ public sealed class SettingsStoreTests : IDisposable
         var original = new AppSettings
         {
             ApiKey = secretKey,
-            ModelId = "gemini-3.8-flash",
+            ModelId = "gemini-transcribe-live-1",
             Trigger = new TriggerBinding
             {
                 IsMouseButton = true,
@@ -60,7 +60,7 @@ public sealed class SettingsStoreTests : IDisposable
 
         var loaded = store.Load();
         Assert.Equal(secretKey, loaded.ApiKey);
-        Assert.Equal("gemini-3.8-flash", loaded.ModelId);
+        Assert.Equal("gemini-transcribe-live-1", loaded.ModelId);
         Assert.True(loaded.Trigger.IsMouseButton);
         Assert.Equal(1, loaded.Trigger.MouseButton);
         Assert.Equal("Mouse 4", loaded.Trigger.DisplayName);
@@ -82,7 +82,7 @@ public sealed class SettingsStoreTests : IDisposable
         var store = new SettingsStore(Path.Combine(_tempDir, "nonexistent.json"));
         var loaded = store.Load();
 
-        Assert.Equal("gemini-flash-latest", loaded.ModelId);
+        Assert.Equal("gemini-transcribe-1", loaded.ModelId);
         Assert.Equal(0x81, loaded.Trigger.VirtualKeyCode);
         Assert.Equal("F18", loaded.Trigger.DisplayName);
         Assert.Equal(TriggerMode.PushToTalk, loaded.TriggerMode);

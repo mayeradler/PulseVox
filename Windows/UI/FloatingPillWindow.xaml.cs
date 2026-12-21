@@ -36,6 +36,8 @@ public partial class FloatingPillWindow : Window
     private double _smoothedLevel;
     private double _phase;
     private bool _isDemoMode;
+    private bool _isLiveMode;
+    private bool _liveExpanded;
 
     private Storyboard? _pulseStoryboard;
     private Storyboard? _processingStoryboard;
@@ -105,9 +107,31 @@ public partial class FloatingPillWindow : Window
         _targetLevel = Math.Clamp(level, 0f, 1f);
     }
 
-    public void UpdateState(DictationState state, string? message)
+    public void UpdateLiveTranscript(string text)
+    {
+        if (_currentState != DictationState.Listening || !_isLiveMode || string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        if (!_liveExpanded)
+        {
+            _liveExpanded = true;
+            LiveListeningPanel.Visibility = Visibility.Visible;
+            PillBorder.CornerRadius = new CornerRadius(24);
+        }
+
+        LiveTranscriptText.Text = text.Trim();
+        LiveTranscriptScroll.ScrollToEnd();
+        UpdateLayout();
+        PositionTopCenter();
+    }
+
+    public void UpdateState(DictationState state, string? message, bool isLiveMode = false)
     {
         _currentState = state;
+        _isLiveMode = isLiveMode;
+        _liveExpanded = false;
         _autoHideTimer.Stop();
 
         if (state == DictationState.Idle)
@@ -116,7 +140,8 @@ public partial class FloatingPillWindow : Window
             return;
         }
 
-        // Reset pill styling per state
+        // Always start compact (pill shape); live mode expands once text arrives.
+        PillBorder.CornerRadius = new CornerRadius(30);
         if (state == DictationState.Error)
         {
             PillBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0xEC, 0x24, 0x14, 0x18));
@@ -134,6 +159,7 @@ public partial class FloatingPillWindow : Window
         }
 
         ListeningPanel.Visibility = state == DictationState.Listening ? Visibility.Visible : Visibility.Collapsed;
+        LiveListeningPanel.Visibility = Visibility.Collapsed;
         ProcessingPanel.Visibility = state == DictationState.Processing ? Visibility.Visible : Visibility.Collapsed;
         DonePanel.Visibility = state == DictationState.Done ? Visibility.Visible : Visibility.Collapsed;
         ErrorPanel.Visibility = state == DictationState.Error ? Visibility.Visible : Visibility.Collapsed;
@@ -143,8 +169,9 @@ public partial class FloatingPillWindow : Window
         switch (state)
         {
             case DictationState.Listening:
+                LiveTranscriptText.Text = string.Empty;
                 _animTimer.Start();
-                StartPulseAnimation();
+                StartPulseAnimation(PulseHalo);
                 break;
 
             case DictationState.Processing:
@@ -208,7 +235,7 @@ public partial class FloatingPillWindow : Window
         }
     }
 
-    private void StartPulseAnimation()
+    private void StartPulseAnimation(Ellipse haloTarget)
     {
         var sb = new Storyboard { RepeatBehavior = RepeatBehavior.Forever };
 
@@ -217,7 +244,7 @@ public partial class FloatingPillWindow : Window
             AutoReverse = true,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
         };
-        Storyboard.SetTarget(scaleX, PulseHalo);
+        Storyboard.SetTarget(scaleX, haloTarget);
         Storyboard.SetTargetProperty(scaleX, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleX)"));
 
         var scaleY = new DoubleAnimation(0.85, 1.45, TimeSpan.FromMilliseconds(900))
@@ -225,7 +252,7 @@ public partial class FloatingPillWindow : Window
             AutoReverse = true,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
         };
-        Storyboard.SetTarget(scaleY, PulseHalo);
+        Storyboard.SetTarget(scaleY, haloTarget);
         Storyboard.SetTargetProperty(scaleY, new PropertyPath("(UIElement.RenderTransform).(ScaleTransform.ScaleY)"));
 
         var opacity = new DoubleAnimation(0.85, 0.2, TimeSpan.FromMilliseconds(900))
@@ -233,7 +260,7 @@ public partial class FloatingPillWindow : Window
             AutoReverse = true,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
         };
-        Storyboard.SetTarget(opacity, PulseHalo);
+        Storyboard.SetTarget(opacity, haloTarget);
         Storyboard.SetTargetProperty(opacity, new PropertyPath(OpacityProperty));
 
         sb.Children.Add(scaleX);

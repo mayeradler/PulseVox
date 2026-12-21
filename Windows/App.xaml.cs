@@ -56,6 +56,7 @@ public partial class App : System.Windows.Application
 
         _orchestrator.StateChanged += OnStateChanged;
         _orchestrator.AudioLevelChanged += OnAudioLevelChanged;
+        _orchestrator.LiveTranscriptChanged += OnLiveTranscriptChanged;
         _orchestrator.TranscriptionCompleted += OnTranscriptionCompleted;
 
         _orchestrator.Start();
@@ -68,10 +69,19 @@ public partial class App : System.Windows.Application
 
     private void OnStateChanged(DictationState state, string? message)
     {
+        bool isLive = _orchestrator?.IsLiveMode == true;
         Dispatcher.BeginInvoke(() =>
         {
-            _pillWindow?.UpdateState(state, message);
+            _pillWindow?.UpdateState(state, message, isLive);
             _trayManager?.UpdateState(state);
+        });
+    }
+
+    private void OnLiveTranscriptChanged(string text)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            _pillWindow?.UpdateLiveTranscript(text);
         });
     }
 

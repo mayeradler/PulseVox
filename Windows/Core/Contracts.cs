@@ -26,6 +26,7 @@ internal interface IInputHook : IDisposable
 internal interface IAudioRecorder : IDisposable
 {
     event Action<float>? LevelChanged;
+    event Action<byte[]>? PcmChunkAvailable;
     bool IsRecording { get; }
 
     void StartRecording(int deviceNumber);

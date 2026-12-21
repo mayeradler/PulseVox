@@ -352,6 +352,7 @@ public sealed class DictationOrchestratorTests : IDisposable
     private sealed class FakeAudioRecorder : IAudioRecorder
     {
         public event Action<float>? LevelChanged { add { } remove { } }
+        public event Action<byte[]>? PcmChunkAvailable { add { } remove { } }
         public bool IsRecording { get; private set; }
         public bool StartCalled { get; private set; }
         public bool StopCalled { get; private set; }

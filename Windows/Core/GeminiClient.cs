@@ -11,11 +11,13 @@ internal sealed class GeminiClient : ITranscriptionClient
     public const string BaseUrl = "https://generativelanguage.googleapis.com/v1beta";
     public const string SilenceToken = "[SILENCE]";
 
+    public const string DefaultModelId = "gemini-transcribe-1";
+    public const string LiveModelId = "gemini-transcribe-live-1";
+
     public static readonly IReadOnlyList<string> CuratedModels = new[]
     {
-        "gemini-flash-latest",
-        "gemini-3.8-flash",
-        "gemini-transcribe-1"
+        DefaultModelId,
+        LiveModelId
     };
 
     private readonly HttpClient _httpClient;
@@ -39,7 +41,10 @@ internal sealed class GeminiClient : ITranscriptionClient
     }
 
     public static bool IsTranscribeModel(string modelId) =>
-        modelId.StartsWith("gemini-transcribe-", StringComparison.OrdinalIgnoreCase);
+        modelId.Contains("transcribe", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsLiveModel(string modelId) =>
+        modelId.Contains("live", StringComparison.OrdinalIgnoreCase);
 
     public async Task<string> TranscribeAsync(
         byte[] wavBytes,
@@ -56,7 +61,7 @@ internal sealed class GeminiClient : ITranscriptionClient
             throw new InvalidOperationException("Gemini API key is not configured.");
         }
 
-        string effectiveModel = string.IsNullOrWhiteSpace(modelId) ? "gemini-flash-latest" : modelId.Trim();
+        string effectiveModel = string.IsNullOrWhiteSpace(modelId) ? DefaultModelId : modelId.Trim();
         bool isTranscribe = IsTranscribeModel(effectiveModel);
         string url = $"{BaseUrl}/models/{Uri.EscapeDataString(effectiveModel)}:generateContent";
 
@@ -120,7 +125,7 @@ internal sealed class GeminiClient : ITranscriptionClient
             return (false, "API key is empty. Paste your Google AI Studio key first.");
         }
 
-        string effectiveModel = string.IsNullOrWhiteSpace(modelId) ? "gemini-flash-latest" : modelId.Trim();
+        string effectiveModel = string.IsNullOrWhiteSpace(modelId) ? DefaultModelId : modelId.Trim();
         string url = $"{BaseUrl}/models/{Uri.EscapeDataString(effectiveModel)}";
 
         try
@@ -391,9 +396,11 @@ internal sealed class GeminiClient : ITranscriptionClient
 
         return models
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(GetModelSortPriority)
-            .ThenBy(m => m, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .Where(m => CuratedModels.Contains(m, StringComparer.OrdinalIgnoreCase))
+            .OrderBy(m => m, StringComparer.OrdinalIgnoreCase)
+            .ToList() is { Count: > 0 } filtered
+                ? CuratedModels.Where(c => filtered.Contains(c, StringComparer.OrdinalIgnoreCase)).ToList()
+                : CuratedModels;
     }
 
     private static int GetModelSortPriority(string modelId)

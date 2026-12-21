@@ -31,8 +31,8 @@
     <Grid Margin="24,20,24,28" IsHitTestVisible="False">
         <Border x:Name="PillBorder"
                 MinWidth="300"
-                MaxWidth="520"
-                Height="60"
+                MaxWidth="560"
+                MinHeight="60"
                 CornerRadius="30"
                 Background="#EB14161D"
                 BorderBrush="#33FFFFFF"
@@ -47,41 +47,70 @@
             </Border.Effect>
 
             <Grid VerticalAlignment="Center">
-                <!-- Listening Panel -->
+                <!-- Listening Panel (waveform + label; live transcript expands underneath when active) -->
                 <StackPanel x:Name="ListeningPanel"
-                            Orientation="Horizontal"
+                            Orientation="Vertical"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center"
                             Visibility="Visible">
-                    <!-- Glowing Pulse Dot -->
-                    <Grid Width="22" Height="22" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <Ellipse x:Name="PulseHalo"
-                                 Width="22"
-                                 Height="22"
-                                 Fill="#4D6366F1"
-                                 RenderTransformOrigin="0.5,0.5">
-                            <Ellipse.RenderTransform>
-                                <ScaleTransform x:Name="PulseHaloScale" ScaleX="1" ScaleY="1" />
-                            </Ellipse.RenderTransform>
-                        </Ellipse>
-                        <Ellipse Width="11"
-                                 Height="11"
-                                 Fill="{StaticResource AccentPulseBrush}" />
-                    </Grid>
-
-                    <!-- 14-Bar Live Audio Waveform -->
-                    <StackPanel x:Name="WaveformPanel"
-                                Orientation="Horizontal"
+                    <StackPanel Orientation="Horizontal"
                                 VerticalAlignment="Center"
-                                Height="34"
-                                Margin="0,0,16,0" />
+                                HorizontalAlignment="Center"
+                                Margin="0,12,0,12">
+                        <!-- Glowing Pulse Dot -->
+                        <Grid Width="22" Height="22" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <Ellipse x:Name="PulseHalo"
+                                     Width="22"
+                                     Height="22"
+                                     Fill="#4D6366F1"
+                                     RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="PulseHaloScale" ScaleX="1" ScaleY="1" />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Width="11"
+                                     Height="11"
+                                     Fill="{StaticResource AccentPulseBrush}" />
+                        </Grid>
 
-                    <TextBlock Text="Listening"
-                               Foreground="#F3F4F6"
-                               FontFamily="{StaticResource UiFont}"
-                               FontSize="16.5"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
+                        <!-- 14-Bar Live Audio Waveform -->
+                        <StackPanel x:Name="WaveformPanel"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center"
+                                    Height="34"
+                                    Margin="0,0,16,0" />
+
+                        <TextBlock Text="Listening"
+                                   Foreground="#F3F4F6"
+                                   FontFamily="{StaticResource UiFont}"
+                                   FontSize="16.5"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- Expanding live transcript area (Live mode only; stays hidden until words arrive) -->
+                    <StackPanel x:Name="LiveListeningPanel"
+                                Orientation="Vertical"
+                                MinWidth="340"
+                                MaxWidth="500"
+                                Margin="0,0,0,14"
+                                Visibility="Collapsed">
+                        <Border Height="1"
+                                Background="#26FFFFFF"
+                                Margin="0,0,0,10" />
+                        <ScrollViewer x:Name="LiveTranscriptScroll"
+                                      MaxHeight="115"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <TextBlock x:Name="LiveTranscriptText"
+                                       Text=""
+                                       Foreground="#F8FAFC"
+                                       FontFamily="{StaticResource UiFont}"
+                                       FontSize="15"
+                                       LineHeight="22"
+                                       TextWrapping="Wrap" />
+                        </ScrollViewer>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Processing Panel -->

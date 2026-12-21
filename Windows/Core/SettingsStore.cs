@@ -50,9 +50,10 @@ internal sealed class SettingsStore
 
             settings.Trigger ??= new TriggerBinding();
             settings.History ??= new List<HistoryEntry>();
-            if (string.IsNullOrWhiteSpace(settings.ModelId))
+            if (string.IsNullOrWhiteSpace(settings.ModelId) ||
+                !GeminiClient.CuratedModels.Contains(settings.ModelId, StringComparer.OrdinalIgnoreCase))
             {
-                settings.ModelId = "gemini-flash-latest";
+                settings.ModelId = GeminiClient.DefaultModelId;
             }
 
             if (!string.IsNullOrWhiteSpace(settings.EncryptedApiKey))

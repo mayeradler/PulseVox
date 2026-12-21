@@ -16,13 +16,6 @@ namespace PulseVox.UI;
 
 public partial class SettingsWindow : Window
 {
-    private static readonly string[] DefaultModels =
-    [
-        "gemini-flash-latest",
-        "gemini-3.8-flash",
-        "gemini-transcribe-1"
-    ];
-
     private readonly DictationOrchestrator _orchestrator;
     private readonly ObservableCollection<HistoryDisplayItem> _historyItems = new();
     private readonly DispatcherTimer _feedbackTimer;
@@ -66,22 +59,25 @@ public partial class SettingsWindow : Window
             ApiKeyBox.Password = s.ApiKey ?? string.Empty;
             _suppressApiKeyEvent = false;
 
-            // Models
-            var existingModels = ModelComboBox.Items.Cast<object>().Select(x => x.ToString() ?? string.Empty).ToList();
-            if (existingModels.Count == 0)
+            // Models (fixed mode picker: Standard batch vs Live streaming preview)
+            if (ModelComboBox.Items.Count == 0)
             {
-                foreach (var model in DefaultModels)
+                ModelComboBox.Items.Add(new ComboBoxItem
                 {
-                    ModelComboBox.Items.Add(model);
-                }
+                    Content = "gemini-transcribe-1  —  Standard (paste on release)",
+                    Tag = GeminiClient.DefaultModelId
+                });
+                ModelComboBox.Items.Add(new ComboBoxItem
+                {
+                    Content = "gemini-transcribe-live-1  —  Live (type in bubble)",
+                    Tag = GeminiClient.LiveModelId
+                });
             }
 
-            string currentModel = string.IsNullOrWhiteSpace(s.ModelId) ? DefaultModels[0] : s.ModelId;
-            if (!ModelComboBox.Items.Cast<object>().Any(x => string.Equals(x.ToString(), currentModel, StringComparison.OrdinalIgnoreCase)))
-            {
-                ModelComboBox.Items.Insert(0, currentModel);
-            }
-            ModelComboBox.Text = currentModel;
+            string currentModel = GeminiClient.CuratedModels.FirstOrDefault(
+                m => string.Equals(m, s.ModelId, StringComparison.OrdinalIgnoreCase))
+                ?? GeminiClient.DefaultModelId;
+            SelectComboByTag(ModelComboBox, currentModel);
 
             // Trigger
             _workingTrigger = CloneTrigger(s.Trigger);
@@ -202,7 +198,7 @@ public partial class SettingsWindow : Window
 
     private void OnReportBugClick(object sender, RoutedEventArgs e)
     {
-        string modelId = ModelComboBox.Text.Trim();
+        string modelId = GetSelectedModelId();
         FeedbackLinks.OpenUrl(FeedbackLinks.BuildBugReportUrl(modelId: modelId));
     }
 
@@ -222,11 +218,7 @@ public partial class SettingsWindow : Window
     private async void OnTestConnectionClick(object sender, RoutedEventArgs e)
     {
         string apiKey = ApiKeyBox.Password.Trim();
-        string modelId = ModelComboBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(modelId))
-        {
-            modelId = DefaultModels[0];
-        }
+        string modelId = GetSelectedModelId();
 
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -277,51 +269,8 @@ public partial class SettingsWindow : Window
             : message;
     }
 
-    private async void OnRefreshModelsClick(object sender, RoutedEventArgs e)
-    {
-        string apiKey = ApiKeyBox.Password.Trim();
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            ShowConnectionStatus(false, "Enter an API key to fetch available models.");
-            return;
-        }
-
-        RefreshModelsButton.IsEnabled = false;
-        RefreshModelsButton.Content = "Loading...";
-        string currentSelection = ModelComboBox.Text.Trim();
-
-        try
-        {
-            var models = await _orchestrator.FetchAvailableModelsAsync(apiKey);
-            if (models.Count > 0)
-            {
-                ModelComboBox.Items.Clear();
-                foreach (var m in models)
-                {
-                    ModelComboBox.Items.Add(m);
-                }
-
-                ModelComboBox.Text = models.Contains(currentSelection)
-                    ? currentSelection
-                    : models[0];
-
-                ShowConnectionStatus(true, $"Loaded {models.Count} models from Google AI Studio.");
-            }
-            else
-            {
-                ShowConnectionStatus(false, "No compatible models returned by the API.");
-            }
-        }
-        catch (Exception ex)
-        {
-            ShowConnectionStatus(false, $"Could not fetch models: {ex.Message}");
-        }
-        finally
-        {
-            RefreshModelsButton.IsEnabled = true;
-            RefreshModelsButton.Content = "Refresh Models";
-        }
-    }
+    private string GetSelectedModelId() =>
+        (ModelComboBox.SelectedItem as ComboBoxItem)?.Tag as string ?? GeminiClient.DefaultModelId;
 
     private void OnChangeTriggerClick(object sender, RoutedEventArgs e)
     {
@@ -528,7 +477,7 @@ public partial class SettingsWindow : Window
         var updated = new AppSettings
         {
             ApiKey = ApiKeyBox.Password.Trim(),
-            ModelId = string.IsNullOrWhiteSpace(ModelComboBox.Text) ? DefaultModels[0] : ModelComboBox.Text.Trim(),
+            ModelId = GetSelectedModelId(),
             Trigger = CloneTrigger(_workingTrigger),
             TriggerMode = ParseEnumTag(TriggerModeComboBox, TriggerMode.PushToTalk),
             HoldDelayMs = Math.Clamp((int)Math.Round(HoldDelaySlider.Value), 0, 500),

@@ -10,6 +10,7 @@ public sealed class DictationOrchestrator : IDisposable
     private readonly ITranscriptionClient _transcriptionClient;
     private readonly ITextInjector _textInjector;
     private readonly IChimePlayer _chimePlayer;
+    private readonly Func<ILiveTranscriptionSession> _liveSessionFactory;
 
     private readonly object _stateSync = new();
     private AppSettings _settings;
@@ -20,10 +21,12 @@ public sealed class DictationOrchestrator : IDisposable
 
     private CancellationTokenSource? _activeCts;
     private CancellationTokenSource? _pendingHoldCts;
+    private ILiveTranscriptionSession? _activeLiveSession;
     private bool _hasPendingHold;
     private string _activeWindowTitle = string.Empty;
 
     public AppSettings Settings => _settings;
+    public bool IsLiveMode => GeminiClient.IsLiveModel(_settings.ModelId);
 
     public DictationState CurrentState
     {
@@ -76,6 +79,7 @@ public sealed class DictationOrchestrator : IDisposable
 
     public event Action<DictationState, string?>? StateChanged;
     public event Action<float>? AudioLevelChanged;
+    public event Action<string>? LiveTranscriptChanged;
     public event Action<HistoryEntry>? TranscriptionCompleted;
 
     public DictationOrchestrator()
@@ -85,7 +89,8 @@ public sealed class DictationOrchestrator : IDisposable
             new AudioRecorder(),
             new GeminiClient(),
             new TextInjector(),
-            new ChimePlayer())
+            new ChimePlayer(),
+            () => new GeminiLiveSession())
     {
     }
 
@@ -95,7 +100,8 @@ public sealed class DictationOrchestrator : IDisposable
         IAudioRecorder audioRecorder,
         ITranscriptionClient transcriptionClient,
         ITextInjector textInjector,
-        IChimePlayer chimePlayer)
+        IChimePlayer chimePlayer,
+        Func<ILiveTranscriptionSession>? liveSessionFactory = null)
     {
         _settingsStore = settingsStore;
         _inputHook = inputHook;
@@ -103,6 +109,7 @@ public sealed class DictationOrchestrator : IDisposable
         _transcriptionClient = transcriptionClient;
         _textInjector = textInjector;
         _chimePlayer = chimePlayer;
+        _liveSessionFactory = liveSessionFactory ?? (() => new GeminiLiveSession());
 
         _settings = _settingsStore.Load();
         _chimePlayer.VolumePercent = Math.Clamp(_settings.ChimeVolume, 0, 100);
@@ -114,6 +121,7 @@ public sealed class DictationOrchestrator : IDisposable
         _inputHook.TriggerReleased += OnTriggerReleased;
         _inputHook.CancelPressed += OnCancelPressed;
         _audioRecorder.LevelChanged += OnAudioLevelChanged;
+        _audioRecorder.PcmChunkAvailable += OnPcmChunkAvailable;
     }
 
     public void Start()
@@ -171,6 +179,7 @@ public sealed class DictationOrchestrator : IDisposable
     {
         CancellationTokenSource? ctsToCancel;
         CancellationTokenSource? holdCtsToCancel;
+        ILiveTranscriptionSession? liveToCancel;
         bool wasActive;
 
         lock (_stateSync)
@@ -181,9 +190,16 @@ public sealed class DictationOrchestrator : IDisposable
             holdCtsToCancel = _pendingHoldCts;
             _pendingHoldCts = null;
             _hasPendingHold = false;
+            liveToCancel = _activeLiveSession;
+            _activeLiveSession = null;
             _inputHook.IsRecordingActive = false;
         }
 
+        if (liveToCancel is not null)
+        {
+            liveToCancel.TranscriptUpdated -= OnLiveTranscriptUpdated;
+            liveToCancel.Dispose();
+        }
         holdCtsToCancel?.Cancel();
         holdCtsToCancel?.Dispose();
         ctsToCancel?.Cancel();
@@ -354,6 +370,25 @@ public sealed class DictationOrchestrator : IDisposable
         }
     }
 
+    private void OnPcmChunkAvailable(byte[] pcmBytes)
+    {
+        ILiveTranscriptionSession? session;
+        lock (_stateSync)
+        {
+            session = _activeLiveSession;
+        }
+
+        session?.EnqueuePcmChunk(pcmBytes);
+    }
+
+    private void OnLiveTranscriptUpdated(string transcript)
+    {
+        if (CurrentState == DictationState.Listening)
+        {
+            LiveTranscriptChanged?.Invoke(transcript);
+        }
+    }
+
     private void TryStartListening()
     {
         if (IsPaused)
@@ -372,6 +407,8 @@ public sealed class DictationOrchestrator : IDisposable
         }
 
         CancellationTokenSource cts;
+        ILiveTranscriptionSession? liveSession = null;
+        AppSettings snapshot;
         lock (_stateSync)
         {
             if (_currentState is DictationState.Listening or DictationState.Processing)
@@ -379,18 +416,33 @@ public sealed class DictationOrchestrator : IDisposable
                 return;
             }
 
+            snapshot = _settings.Clone();
             _activeCts?.Dispose();
             cts = new CancellationTokenSource();
             _activeCts = cts;
             _activeWindowTitle = _textInjector.CaptureForegroundWindowTitle();
             _inputHook.IsRecordingActive = true;
             _currentState = DictationState.Listening;
+
+            if (GeminiClient.IsLiveModel(snapshot.ModelId))
+            {
+                liveSession = _liveSessionFactory();
+                liveSession.TranscriptUpdated += OnLiveTranscriptUpdated;
+                _activeLiveSession = liveSession;
+            }
         }
 
         try
         {
-            _audioRecorder.StartRecording(_settings.AudioDeviceNumber);
-            if (_settings.PlayChimes)
+            liveSession?.Start(
+                snapshot.ModelId,
+                snapshot.ApiKey,
+                snapshot.Style,
+                snapshot.CustomVocabulary,
+                cts.Token);
+
+            _audioRecorder.StartRecording(snapshot.AudioDeviceNumber);
+            if (snapshot.PlayChimes)
             {
                 _chimePlayer.PlayStart();
             }
@@ -405,10 +457,19 @@ public sealed class DictationOrchestrator : IDisposable
                 {
                     _activeCts = null;
                 }
+                if (ReferenceEquals(_activeLiveSession, liveSession))
+                {
+                    _activeLiveSession = null;
+                }
+            }
+            if (liveSession is not null)
+            {
+                liveSession.TranscriptUpdated -= OnLiveTranscriptUpdated;
+                liveSession.Dispose();
             }
             cts.Dispose();
 
-            if (_settings.PlayChimes)
+            if (snapshot.PlayChimes)
             {
                 _chimePlayer.PlayError();
             }
@@ -419,6 +480,7 @@ public sealed class DictationOrchestrator : IDisposable
     private async Task StopAndTranscribeAsync(bool applyTailBuffer)
     {
         CancellationTokenSource? cts;
+        ILiveTranscriptionSession? liveSession;
         string targetWindow;
         AppSettings snapshot;
 
@@ -430,6 +492,8 @@ public sealed class DictationOrchestrator : IDisposable
             }
 
             cts = _activeCts;
+            liveSession = _activeLiveSession;
+            _activeLiveSession = null;
             targetWindow = _activeWindowTitle;
             snapshot = _settings.Clone();
             _inputHook.IsRecordingActive = false;
@@ -461,20 +525,43 @@ public sealed class DictationOrchestrator : IDisposable
 
             if (recorded.IsSilence || recorded.WavBytes.Length == 0)
             {
+                if (liveSession is not null)
+                {
+                    liveSession.TranscriptUpdated -= OnLiveTranscriptUpdated;
+                    liveSession.Dispose();
+                    liveSession = null;
+                }
                 ClearActiveCts(cts);
                 SetState(DictationState.Idle, null);
                 return;
             }
 
-            string text = await _transcriptionClient.TranscribeAsync(
-                recorded.WavBytes,
-                snapshot.ModelId,
-                snapshot.ApiKey,
-                snapshot.Style,
-                snapshot.CustomVocabulary,
-                targetWindow,
-                snapshot.UseAppContext,
-                cts.Token).ConfigureAwait(false);
+            string text;
+            if (liveSession is not null)
+            {
+                liveSession.TranscriptUpdated -= OnLiveTranscriptUpdated;
+                try
+                {
+                    text = await liveSession.FinishAsync(cts.Token).ConfigureAwait(false);
+                }
+                finally
+                {
+                    liveSession.Dispose();
+                    liveSession = null;
+                }
+            }
+            else
+            {
+                text = await _transcriptionClient.TranscribeAsync(
+                    recorded.WavBytes,
+                    snapshot.ModelId,
+                    snapshot.ApiKey,
+                    snapshot.Style,
+                    snapshot.CustomVocabulary,
+                    targetWindow,
+                    snapshot.UseAppContext,
+                    cts.Token).ConfigureAwait(false);
+            }
 
             if (cts.IsCancellationRequested)
             {
@@ -515,11 +602,21 @@ public sealed class DictationOrchestrator : IDisposable
         }
         catch (OperationCanceledException)
         {
+            if (liveSession is not null)
+            {
+                liveSession.TranscriptUpdated -= OnLiveTranscriptUpdated;
+                liveSession.Dispose();
+            }
             ClearActiveCts(cts);
             SetState(DictationState.Idle, null);
         }
         catch (Exception ex)
         {
+            if (liveSession is not null)
+            {
+                liveSession.TranscriptUpdated -= OnLiveTranscriptUpdated;
+                liveSession.Dispose();
+            }
             ClearActiveCts(cts);
             if (snapshot.PlayChimes)
             {
@@ -568,6 +665,7 @@ public sealed class DictationOrchestrator : IDisposable
         _inputHook.TriggerReleased -= OnTriggerReleased;
         _inputHook.CancelPressed -= OnCancelPressed;
         _audioRecorder.LevelChanged -= OnAudioLevelChanged;
+        _audioRecorder.PcmChunkAvailable -= OnPcmChunkAvailable;
 
         CancelActiveDictation();
         _audioRecorder.Dispose();
