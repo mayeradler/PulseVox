@@ -40,6 +40,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
 
         HistoryList.ItemsSource = _historyItems;
+        AppVersionText.Text = $"v{FeedbackLinks.GetAppVersion()}";
 
         _feedbackTimer = new DispatcherTimer
         {
@@ -195,19 +196,19 @@ public partial class SettingsWindow : Window
 
     private void OnGetApiKeyNavigate(object sender, RequestNavigateEventArgs e)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = e.Uri.AbsoluteUri,
-                UseShellExecute = true
-            });
-        }
-        catch
-        {
-            // Ignore shell launch errors.
-        }
+        FeedbackLinks.OpenUrl(e.Uri.AbsoluteUri);
         e.Handled = true;
+    }
+
+    private void OnReportBugClick(object sender, RoutedEventArgs e)
+    {
+        string modelId = ModelComboBox.Text.Trim();
+        FeedbackLinks.OpenUrl(FeedbackLinks.BuildBugReportUrl(modelId: modelId));
+    }
+
+    private void OnSendFeedbackClick(object sender, RoutedEventArgs e)
+    {
+        FeedbackLinks.OpenUrl(FeedbackLinks.BuildFeedbackUrl());
     }
 
     private void OnApiKeyChanged(object sender, RoutedEventArgs e)

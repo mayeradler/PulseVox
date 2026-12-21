@@ -48,6 +48,10 @@ public sealed class TrayIconManager : IDisposable
 
         _recentMenuItem = new ToolStripMenuItem("Recent Dictations");
 
+        var feedbackItem = new ToolStripMenuItem("Report Bug / Send Feedback...");
+        feedbackItem.Click += (_, _) =>
+            FeedbackLinks.OpenUrl(FeedbackLinks.BuildFeedbackUrl());
+
         var quitItem = new ToolStripMenuItem("Quit PulseVox");
         quitItem.Click += (_, _) => _onQuit();
 
@@ -55,6 +59,7 @@ public sealed class TrayIconManager : IDisposable
         menu.Items.Add(_pauseMenuItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_recentMenuItem);
+        menu.Items.Add(feedbackItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(quitItem);
 

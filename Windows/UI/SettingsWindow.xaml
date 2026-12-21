@@ -250,7 +250,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 2. Trigger & Logitech G HUB Tip -->
+                <!-- 2. Trigger & Mouse Remap Tip -->
                 <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
                         <TextBlock Text="Dictation Trigger" Style="{StaticResource SectionTitle}" />
@@ -333,7 +333,7 @@
                                    Style="{StaticResource HintText}"
                                    Margin="0,0,0,12" />
 
-                        <!-- Subtle Logitech G HUB Tip -->
+                        <!-- Subtle Mouse Remap Tip -->
                         <Border Background="#121726"
                                 BorderBrush="#26314F"
                                 BorderThickness="1"
@@ -350,7 +350,7 @@
                                            Margin="0,1,8,0"
                                            VerticalAlignment="Top" />
                                 <TextBlock Grid.Column="1"
-                                           Text="Using a Logitech G703? In Logitech G HUB, map a mouse button to F18 (or any F13–F24 key) for zero-conflict push-to-talk."
+                                           Text="Using a mouse with a Back or side button? In your mouse software, you can remap it to an unused function key like F18 (or any F13–F24) to avoid accidentally triggering the button's original action."
                                            FontSize="11.5"
                                            Foreground="#A5B4FC"
                                            TextWrapping="Wrap"
@@ -580,7 +580,7 @@
                 </Border>
 
                 <!-- 5. Recent Dictations -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
                         <TextBlock Text="Recent Dictations" Style="{StaticResource SectionTitle}" />
 
@@ -630,6 +630,35 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- 6. Feedback & Support -->
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="Feedback &amp; Support" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="AppVersionText"
+                                       Text="v1.0.1"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       FontSize="11.5"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                        <TextBlock Text="Found a bug or have an idea? Open a pre-filled issue on GitHub (your API key and dictations are never included)."
+                                   Style="{StaticResource HintText}"
+                                   Margin="0,0,0,12" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="ReportBugButton"
+                                    Content="Report a Bug"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Margin="0,0,8,0"
+                                    Click="OnReportBugClick" />
+                            <Button x:Name="SendFeedbackButton"
+                                    Content="Send Feedback"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Click="OnSendFeedbackClick" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

@@ -1,0 +1,27 @@
+name: Feedback / Feature Request
+description: Share feedback or suggest an improvement for PulseVox
+title: "[Feedback]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback or idea
+      description: Tell us what you like, what could be better, or what feature you'd love to see.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - Android
+        - Both
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: e.g. 1.0.1
