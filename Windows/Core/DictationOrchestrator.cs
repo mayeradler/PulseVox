@@ -1,4 +1,4 @@
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 public sealed class DictationOrchestrator : IDisposable
 {

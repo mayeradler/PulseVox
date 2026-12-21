@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 internal sealed class GlobalInputHook : IInputHook
 {

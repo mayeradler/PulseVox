@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-  namespace = "com.airdictate.android"
+  namespace = "com.pulsevox.android"
   compileSdk = 36
 
   defaultConfig {
-    applicationId = "com.airdictate.android"
+    applicationId = "com.pulsevox.android"
     minSdk = 29
     targetSdk = 36
     versionCode = 1

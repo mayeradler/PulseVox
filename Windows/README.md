@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="Assets/AirDictate.png" width="112" alt="PulseVox Icon" />
+  <img src="Assets/PulseVox.png" width="112" alt="PulseVox Icon" />
 </p>
 
 # PulseVox for Windows
 
-**System-wide push-to-talk powered by Gemini** — a lightweight, native **Windows (.NET 9 WPF)** system-tray AI dictation app *(currently built as `AirDictate.exe`)*.
+**System-wide push-to-talk powered by Gemini** — a lightweight, native **Windows (.NET 9 WPF)** system-tray AI dictation app.
 
-Hold your trigger key or mouse button anywhere on Windows, speak naturally, and release—AirDictate transcribes, strips filler words, applies self-corrections, and inserts clean text directly at your cursor.
+Hold your trigger key or mouse button anywhere on Windows, speak naturally, and release—PulseVox transcribes, strips filler words, applies self-corrections, and inserts clean text directly at your cursor.
 
 ## Features
 
@@ -16,7 +16,7 @@ Hold your trigger key or mouse button anywhere on Windows, speak naturally, and 
 - **Floating Glass Waveform Pill:** Non-focus-stealing (`WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST`) dark pill with a live 14-bar audio waveform.
 - **Gemini Multimodal & Smart Transcription:** Supports `gemini-flash-latest`, `gemini-3.8-flash`, and `gemini-transcribe-1` (with custom vocabulary, writing styles, and active-window app context).
 - **6 Built-In Chime Sounds:** `Soft Glide`, `Bubble Pop`, `Glass Bell`, `Wood Tap`, `Two-Tone Chime`, and `Subtle Click`—44.1 kHz stereo with DAC wake-up padding and an adjustable volume slider + live preview.
-- **Encrypted API Key Storage:** Saved locally in `%APPDATA%\AirDictate\settings.json` using **Windows DPAPI** (`CurrentUser`). Never stored in plaintext or in this repo.
+- **Encrypted API Key Storage:** Saved locally in `%APPDATA%\PulseVox\settings.json` using **Windows DPAPI** (`CurrentUser`). Never stored in plaintext or in this repo.
 - **Logitech G HUB Friendly:** Intentionally allows injected key events (`F13`–`F24`) so remapped mouse buttons work seamlessly.
 
 ## Quick Download (No Setup Required)
@@ -37,9 +37,9 @@ Hold your trigger key or mouse button anywhere on Windows, speak naturally, and 
 ## Build & Run
 
 ```powershell
-dotnet build AirDictate.csproj -c Release
-dotnet test AirDictate.Tests\AirDictate.Tests.csproj -c Release
-.\bin\Release\net9.0-windows\AirDictate.exe
+dotnet build PulseVox.csproj -c Release
+dotnet test PulseVox.Tests\PulseVox.Tests.csproj -c Release
+.\bin\Release\net9.0-windows\PulseVox.exe
 ```
 
 On first launch, Settings opens automatically so you can paste your API key, pick a model, choose your microphone and trigger button, and customize your chime.
@@ -48,5 +48,5 @@ On first launch, Settings opens automatically so you can paste your API key, pic
 
 - `Core/` — Global input hooks, `NAudio` 16 kHz recorder + ring buffer, `GeminiClient`, `ChimePlayer`, `SettingsStore` (DPAPI), `TextInjector`, `DictationOrchestrator`
 - `UI/` — `FloatingPillWindow`, `SettingsWindow`, `TrayIconManager`
-- `Assets/` — App icon (`AirDictate.png` and multi-res `AirDictate.ico`)
-- `AirDictate.Tests/` — xUnit test suite
+- `Assets/` — App icon (`PulseVox.png` and multi-res `PulseVox.ico`)
+- `PulseVox.Tests/` — xUnit test suite

@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using NAudio.Wave;
 
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 internal sealed class PcmRingBuffer
 {

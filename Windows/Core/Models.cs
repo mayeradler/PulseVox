@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 public enum DictationState
 {

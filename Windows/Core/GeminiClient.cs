@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 internal sealed class GeminiClient : ITranscriptionClient
 {

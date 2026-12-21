@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 internal sealed class TextInjector : ITextInjector
 {

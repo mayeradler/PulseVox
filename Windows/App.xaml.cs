@@ -2,14 +2,14 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Windows;
-using AirDictate.Core;
-using AirDictate.UI;
+using PulseVox.Core;
+using PulseVox.UI;
 
-namespace AirDictate;
+namespace PulseVox;
 
 public partial class App : System.Windows.Application
 {
-    private const string MutexName = "AirDictate_SingleInstance_Mutex";
+    private const string MutexName = "PulseVox_SingleInstance_Mutex";
 
     private Mutex? _singleInstanceMutex;
     private bool _ownsMutex;
@@ -38,8 +38,8 @@ public partial class App : System.Windows.Application
         if (!_ownsMutex)
         {
             System.Windows.MessageBox.Show(
-                "AirDictate is already running in your system tray.",
-                "AirDictate",
+                "PulseVox is already running in your system tray.",
+                "PulseVox",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             Shutdown(0);

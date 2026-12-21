@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../Windows/Assets/AirDictate.png" width="104" alt="PulseVox Icon" />
+  <img src="../Windows/Assets/PulseVox.png" width="104" alt="PulseVox Icon" />
 </p>
 
 # PulseVox for Android

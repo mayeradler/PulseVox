@@ -5,13 +5,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Win32;
 
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 internal sealed class SettingsStore
 {
     private const string RunRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValueName = "AirDictate";
-    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("AirDictate.DPAPI.v1");
+    private const string RunValueName = "PulseVox";
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("PulseVox.DPAPI.v1");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -30,7 +30,7 @@ internal sealed class SettingsStore
         else
         {
             string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            _settingsPath = Path.Combine(appData, "AirDictate", "settings.json");
+            _settingsPath = Path.Combine(appData, "PulseVox", "settings.json");
         }
     }
 

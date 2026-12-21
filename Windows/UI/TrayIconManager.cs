@@ -4,9 +4,9 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using AirDictate.Core;
+using PulseVox.Core;
 
-namespace AirDictate.UI;
+namespace PulseVox.UI;
 
 public sealed class TrayIconManager : IDisposable
 {
@@ -48,7 +48,7 @@ public sealed class TrayIconManager : IDisposable
 
         _recentMenuItem = new ToolStripMenuItem("Recent Dictations");
 
-        var quitItem = new ToolStripMenuItem("Quit AirDictate");
+        var quitItem = new ToolStripMenuItem("Quit PulseVox");
         quitItem.Click += (_, _) => _onQuit();
 
         menu.Items.Add(openItem);
@@ -67,7 +67,7 @@ public sealed class TrayIconManager : IDisposable
         _notifyIcon = new NotifyIcon
         {
             Icon = _idleIcon,
-            Text = "AirDictate — Ready",
+            Text = "PulseVox — Ready",
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -88,19 +88,19 @@ public sealed class TrayIconManager : IDisposable
         {
             case DictationState.Listening:
                 _notifyIcon.Icon = _listeningIcon;
-                _notifyIcon.Text = "AirDictate — Listening...";
+                _notifyIcon.Text = "PulseVox — Listening...";
                 break;
 
             case DictationState.Processing:
                 _notifyIcon.Icon = _processingIcon;
-                _notifyIcon.Text = "AirDictate — Transcribing...";
+                _notifyIcon.Text = "PulseVox — Transcribing...";
                 break;
 
             default:
                 _notifyIcon.Icon = _idleIcon;
                 _notifyIcon.Text = _orchestrator.IsPaused
-                    ? "AirDictate — Paused"
-                    : "AirDictate — Ready";
+                    ? "PulseVox — Paused"
+                    : "PulseVox — Ready";
                 break;
         }
     }

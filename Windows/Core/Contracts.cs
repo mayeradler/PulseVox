@@ -1,4 +1,4 @@
-namespace AirDictate.Core;
+namespace PulseVox.Core;
 
 internal sealed record RecordedAudio(
     byte[] WavBytes,
