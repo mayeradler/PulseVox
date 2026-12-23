@@ -24,6 +24,17 @@
 
 ---
 
+## Getting Started
+
+1. Grab a free or paid API key from [Google AI Studio](https://aistudio.google.com/apikey).
+2. Follow the setup guide for your platform:
+   - [PulseVox for Windows](Windows/README.md)
+   - [PulseVox for Android](Android/README.md)
+
+Your API key is always stored locally and encrypted (Windows DPAPI / Android Keystore) — never hardcoded or committed to this repository.
+
+---
+
 ## Platforms
 
 ### Windows — [`Windows/`](Windows/README.md)
@@ -40,12 +51,3 @@ Native **Android Voice Keyboard (`InputMethodService`)** for Android devices —
 - **Standard & Live Dictation Modes:** Choose between **`gemini-transcribe-1`** (fast HTTPS transcription, insert on stop) and **`gemini-transcribe-live-1`** (real-time WebSocket streaming directly into the active text box as you speak, committing cleanly on stop via `InputConnection`).
 - **Mobile-Friendly Controls:** Optional Auto-Listen on Switch, Auto-Return to Previous Keyboard, configurable max recording length (1–5 min auto-stop), haptic feedback, optional media-volume chimes, live 14-bar waveform, and one-tap Undo.
 - **Encrypted Key Storage:** Saved locally with **Android Keystore** AES-256-GCM encryption in a masked, copy/cut-disabled input field.
-
-## Getting Started
-
-1. Grab a free or paid API key from [Google AI Studio](https://aistudio.google.com/apikey).
-2. Follow the setup guide for your platform:
-   - [PulseVox for Windows](Windows/README.md)
-   - [PulseVox for Android](Android/README.md)
-
-Your API key is always stored locally and encrypted (Windows DPAPI / Android Keystore) — never hardcoded or committed to this repository.
