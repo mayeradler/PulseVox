@@ -45,6 +45,11 @@ The debug APK is generated at:
 ### Option 2: File Transfer
 Copy `app-debug.apk` to your Android phone (Google Drive, Quick Share, or USB) and tap it to install.
 
+### Option 3: Direct Download on Your Phone (No Computer Required)
+1. On your Android phone, tap **[Download PulseVox.apk](https://github.com/mayeradler/PulseVox/releases/latest/download/PulseVox.apk)** (or browse [All Releases](https://github.com/mayeradler/PulseVox/releases)).
+2. Open the downloaded **`PulseVox.apk`** file. *(Android will ask once to allow **Install unknown apps** for your browser.)*
+3. Tap **Install**, then open **PulseVox** and follow the setup checklist below.
+
 ## First-Time Setup on Android
 
 1. Open **PulseVox** and follow the 3-step checklist:
