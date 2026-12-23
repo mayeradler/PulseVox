@@ -14,16 +14,6 @@
 
 ---
 
-## Quick Start (Windows)
-
-**[Download PulseVox.exe (Windows 64-bit)](https://github.com/mayeradler/PulseVox/releases/latest/download/PulseVox.exe)** · [All Releases](https://github.com/mayeradler/PulseVox/releases)
-
-1. Download and double-click **`PulseVox.exe`** — it's a standalone single-file app with no installer or .NET runtime required. *(If Windows SmartScreen warns because the binary is unsigned, click **More info → Run anyway**.)*
-2. Grab a free or paid API key from [Google AI Studio](https://aistudio.google.com/apikey) and paste it into the Settings window that opens automatically.
-3. Pick your microphone and push-to-talk button, then start dictating in any app.
-
----
-
 ## Getting Started
 
 1. Grab a free or paid API key from [Google AI Studio](https://aistudio.google.com/apikey).
