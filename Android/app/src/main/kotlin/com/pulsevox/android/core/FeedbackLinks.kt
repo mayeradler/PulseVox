@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets
 
 object FeedbackLinks {
     const val REPO_ISSUES_NEW_URL = "https://github.com/mayeradler/PulseVox/issues/new"
-    const val DEFAULT_VERSION = "1.0.1"
+    const val DEFAULT_VERSION = "2.0.0"
 
     private const val BUG_REPORT_TEMPLATE = "bug_report.yml"
     private const val FEEDBACK_TEMPLATE = "feedback.yml"

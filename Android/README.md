@@ -4,7 +4,7 @@
 
 # PulseVox for Android
 
-**System-wide Voice Keyboard powered by Gemini Transcribe 1** — a native **Android `InputMethodService`** for Android devices.
+**System-wide Voice Keyboard powered by Gemini Transcribe 1 & Live** — a native **Android `InputMethodService`** for Android devices.
 
 Keep **your default keyboard** active—tap the bottom-right keyboard switcher icon anytime to open PulseVox's dark voice panel, speak naturally, and insert clean text directly at your cursor.
 
@@ -12,10 +12,11 @@ Keep **your default keyboard** active—tap the bottom-right keyboard switcher i
 
 - **Zero Floating Bubbles:** Runs as a clean native `InputMethodService` right in the keyboard area.
 - **Direct Cursor Insertion:** Uses `InputConnection.commitText()`—no clipboard overwriting and no Accessibility permissions needed.
-- **Gemini Transcribe 1:** Sends 16 kHz mono WAV directly over HTTPS to `gemini-transcribe-1` (with automatic HTTP 400 fallback retry).
-- **Android Keystore Encryption:** Stores your API key encrypted with hardware-backed AES-256-GCM (`AndroidKeyStore`).
+- **Standard & Live Dictation Modes:** Switch between **`gemini-transcribe-1`** (16 kHz mono WAV over HTTPS with automatic HTTP 400 fallback retry) and **`gemini-transcribe-live-1`** (real-time WebSocket streaming directly into the active text field as you speak).
+- **Android Keystore Encryption:** Stores your API key encrypted with hardware-backed AES-256-GCM (`AndroidKeyStore`) in a masked input field with copy/cut disabled.
 - **Live 14-Bar Waveform:** Responsive audio meter flanked around the mic button with optional **Auto-Listen on Switch** and **Auto-Return to Previous Keyboard**.
-- **Haptic Feedback & Optional Chimes:** Subtle tactile ticks by default, plus optional soft tones and volume control.
+- **Configurable Max Recording Length:** Choose a 1–5 minute cap that automatically stops recording, finishes transcription, and inserts your text.
+- **Haptic Feedback & Media-Volume Chimes:** Subtle tactile ticks by default, plus optional soft chimes routed through the Media audio stream (so they work even when your phone is on Vibrate) with adjustable volume.
 - **Built-in Controls:** One-tap **Undo**, repeating **Backspace**, smart **Send/Search/Go/Enter**, and **Keyboard** switch button.
 - **Recent History & Quick Test Pad:** Copy recent dictations or test right inside the PulseVox settings app.
 

@@ -1,5 +1,6 @@
 package com.pulsevox.android.core
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -58,6 +59,8 @@ class GeminiTranscribeClient(
             }
 
             Result.success(parseTranscriptionResponse(first.body))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(RuntimeException("Network error: ${e.message ?: "Unable to reach Gemini API."}"))
         }
@@ -83,6 +86,8 @@ class GeminiTranscribeClient(
             } else {
                 false to formatApiError(response.code, response.body, effectiveModel)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             false to "Connection error: ${e.message ?: "Request failed."}"
         }

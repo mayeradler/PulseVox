@@ -139,8 +139,8 @@ fun VoiceKeyboardPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(256.dp)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .height(275.dp)
+                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 25.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             // Top Status Row
@@ -294,6 +294,8 @@ fun VoiceKeyboardPanel(
             }
 
             // Bottom Toolbar Row
+            val isBusy = state.dictationState == DictationState.Listening ||
+                state.dictationState == DictationState.Processing
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -319,21 +321,22 @@ fun VoiceKeyboardPanel(
                     )
                 }
 
+                val undoEnabled = state.canUndo && !isBusy
                 ToolbarPillButton(
                     onClick = onUndo,
-                    enabled = state.canUndo,
+                    enabled = undoEnabled,
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Undo,
                         contentDescription = "Undo last dictation",
-                        tint = if (state.canUndo) PulseTextPrimary else PulseTextSecondary.copy(alpha = 0.4f),
+                        tint = if (undoEnabled) PulseTextPrimary else PulseTextSecondary.copy(alpha = 0.4f),
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = "Undo",
-                        color = if (state.canUndo) PulseTextPrimary else PulseTextSecondary.copy(alpha = 0.4f),
+                        color = if (undoEnabled) PulseTextPrimary else PulseTextSecondary.copy(alpha = 0.4f),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -341,25 +344,29 @@ fun VoiceKeyboardPanel(
 
                 RepeatingBackspaceButton(
                     onBackspace = onBackspace,
+                    enabled = !isBusy,
                     modifier = Modifier.weight(0.85f)
                 )
 
+                val actionEnabled = !isBusy
                 ToolbarPillButton(
                     onClick = onAction,
+                    enabled = actionEnabled,
                     containerColor = Color(0xFF23283A),
                     modifier = Modifier.weight(1f)
                 ) {
+                    val actionTint = if (actionEnabled) PulseCyan else PulseCyan.copy(alpha = 0.4f)
                     if (state.actionLabel == "Enter") {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardReturn,
                             contentDescription = "Enter",
-                            tint = PulseCyan,
+                            tint = actionTint,
                             modifier = Modifier.size(18.dp)
                         )
                     } else {
                         Text(
                             text = state.actionLabel,
-                            color = PulseCyan,
+                            color = actionTint,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1
@@ -539,37 +546,46 @@ private fun ToolbarPillButton(
 @Composable
 private fun RepeatingBackspaceButton(
     onBackspace: () -> Unit,
+    enabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    val pointerModifier = if (enabled) {
+        Modifier.pointerInput(enabled) {
+            detectTapGestures(
+                onPress = {
+                    onBackspace()
+                    val repeatJob = scope.launch {
+                        delay(420L)
+                        while (isActive) {
+                            onBackspace()
+                            delay(75L)
+                        }
+                    }
+                    try {
+                        tryAwaitRelease()
+                    } finally {
+                        repeatJob.cancel()
+                    }
+                }
+            )
+        }
+    } else {
+        Modifier
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(42.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(PulseSurfaceVariant)
+            .background(if (enabled) PulseSurfaceVariant else PulseSurfaceVariant.copy(alpha = 0.45f))
             .border(1.dp, PulseBorder, RoundedCornerShape(12.dp))
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        onBackspace()
-                        val repeatJob = scope.launch {
-                            delay(420L)
-                            while (isActive) {
-                                onBackspace()
-                                delay(75L)
-                            }
-                        }
-                        tryAwaitRelease()
-                        repeatJob.cancel()
-                    }
-                )
-            }
+            .then(pointerModifier)
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.Backspace,
             contentDescription = "Backspace",
-            tint = PulseTextPrimary,
+            tint = if (enabled) PulseTextPrimary else PulseTextSecondary.copy(alpha = 0.4f),
             modifier = Modifier.size(18.dp)
         )
     }

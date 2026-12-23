@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -29,8 +30,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +47,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,12 +55,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalTextToolbar
+import androidx.compose.ui.platform.TextToolbar
+import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,6 +85,7 @@ import com.pulsevox.android.ui.theme.PulseTextPrimary
 import com.pulsevox.android.ui.theme.PulseTextSecondary
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -102,7 +107,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     var apiKeyDraft by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
-    var showApiKey by remember { mutableStateOf(false) }
     var testPadText by remember { mutableStateOf("") }
 
     Column(
@@ -136,7 +140,7 @@ fun SettingsScreen(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${AppSettings.DEFAULT_MODEL_DISPLAY_NAME} Voice Keyboard",
+                    text = "${AppSettings.displayNameForModel(settings.modelId)} Voice Keyboard",
                     color = PulseTextSecondary,
                     fontSize = 13.sp
                 )
@@ -183,59 +187,92 @@ fun SettingsScreen(
 
         // Gemini API Card
         PulseCard(title = "Gemini API") {
+            Text(
+                text = "Transcription mode",
+                color = PulseTextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(Modifier.height(8.dp))
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(PulseIndigo.copy(alpha = 0.18f))
-                        .border(1.dp, PulseIndigo.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = AppSettings.DEFAULT_MODEL_ID,
-                        color = Color(0xFFC7D2FE),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Text(
-                    text = "Active model",
-                    color = PulseTextSecondary,
-                    fontSize = 12.sp
+                ModeOptionCard(
+                    title = "Standard",
+                    subtitle = "Insert on stop",
+                    modelId = AppSettings.DEFAULT_MODEL_ID,
+                    selected = !AppSettings.isLiveModel(settings.modelId),
+                    onClick = {
+                        onUpdateSettings { it.copy(modelId = AppSettings.DEFAULT_MODEL_ID) }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ModeOptionCard(
+                    title = "Live",
+                    subtitle = "Stream as you speak",
+                    modelId = AppSettings.LIVE_MODEL_ID,
+                    selected = AppSettings.isLiveModel(settings.modelId),
+                    onClick = {
+                        onUpdateSettings { it.copy(modelId = AppSettings.LIVE_MODEL_ID) }
+                    },
+                    modifier = Modifier.weight(1f)
                 )
             }
 
             Spacer(Modifier.height(10.dp))
 
-            OutlinedTextField(
-                value = apiKeyDraft,
-                onValueChange = { apiKeyDraft = it },
-                label = { Text("Google AI Studio API Key") },
-                placeholder = { Text("AIza...") },
-                singleLine = true,
-                visualTransformation = if (showApiKey) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { showApiKey = !showApiKey }) {
-                        Icon(
-                            imageVector = if (showApiKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            contentDescription = if (showApiKey) "Hide API key" else "Show API key",
-                            tint = PulseTextSecondary
+            val baseToolbar = LocalTextToolbar.current
+            val noCopyCutToolbar = remember(baseToolbar) {
+                object : TextToolbar {
+                    override val status: TextToolbarStatus
+                        get() = baseToolbar.status
+
+                    override fun hide() {
+                        baseToolbar.hide()
+                    }
+
+                    override fun showMenu(
+                        rect: Rect,
+                        onCopyRequested: (() -> Unit)?,
+                        onPasteRequested: (() -> Unit)?,
+                        onCutRequested: (() -> Unit)?,
+                        onSelectAllRequested: (() -> Unit)?
+                    ) {
+                        baseToolbar.showMenu(
+                            rect = rect,
+                            onCopyRequested = null,
+                            onPasteRequested = onPasteRequested,
+                            onCutRequested = null,
+                            onSelectAllRequested = onSelectAllRequested
                         )
                     }
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = PulseIndigo,
-                    unfocusedBorderColor = PulseBorder,
-                    focusedTextColor = PulseTextPrimary,
-                    unfocusedTextColor = PulseTextPrimary,
-                    focusedLabelColor = Color(0xFFA5B4FC),
-                    unfocusedLabelColor = PulseTextSecondary
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
+                }
+            }
+
+            CompositionLocalProvider(LocalTextToolbar provides noCopyCutToolbar) {
+                OutlinedTextField(
+                    value = apiKeyDraft,
+                    onValueChange = { apiKeyDraft = it },
+                    label = { Text("Google AI Studio API Key") },
+                    placeholder = { Text("AIza...") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = PulseIndigo,
+                        unfocusedBorderColor = PulseBorder,
+                        focusedTextColor = PulseTextPrimary,
+                        unfocusedTextColor = PulseTextPrimary,
+                        focusedLabelColor = Color(0xFFA5B4FC),
+                        unfocusedLabelColor = PulseTextSecondary
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
             Spacer(Modifier.height(10.dp))
 
@@ -354,6 +391,42 @@ fun SettingsScreen(
                     )
                 )
             }
+            HorizontalDivider(color = PulseBorder, modifier = Modifier.padding(vertical = 8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Max recording length",
+                    color = PulseTextPrimary,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = "${settings.maxRecordingMinutes} min",
+                    color = PulseCyan,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                text = "Automatically stop, transcribe, and insert text when reached",
+                color = PulseTextSecondary,
+                fontSize = 11.5.sp
+            )
+            Slider(
+                value = settings.maxRecordingMinutes.toFloat(),
+                onValueChange = { mins ->
+                    onUpdateSettings { it.copy(maxRecordingMinutes = mins.roundToInt()) }
+                },
+                valueRange = AppSettings.MIN_RECORDING_MINUTES.toFloat()..AppSettings.MAX_RECORDING_MINUTES.toFloat(),
+                steps = AppSettings.MAX_RECORDING_MINUTES - AppSettings.MIN_RECORDING_MINUTES - 1,
+                colors = SliderDefaults.colors(
+                    thumbColor = PulseCyan,
+                    activeTrackColor = PulseIndigo
+                )
+            )
         }
 
         // Quick Test Pad Card
@@ -486,6 +559,48 @@ fun SettingsScreen(
         }
 
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun ModeOptionCard(
+    title: String,
+    subtitle: String,
+    modelId: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) PulseIndigo.copy(alpha = 0.18f) else PulseSurfaceVariant,
+        border = BorderStroke(
+            width = if (selected) 1.5.dp else 1.dp,
+            color = if (selected) PulseIndigo else PulseBorder
+        ),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = title,
+                color = if (selected) Color(0xFFC7D2FE) else PulseTextPrimary,
+                fontSize = 13.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                color = PulseTextSecondary,
+                fontSize = 11.5.sp
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = modelId,
+                color = PulseTextSecondary.copy(alpha = 0.85f),
+                fontSize = 10.sp
+            )
+        }
     }
 }
 

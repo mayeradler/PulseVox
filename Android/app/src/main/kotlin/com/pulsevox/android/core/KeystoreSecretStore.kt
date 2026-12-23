@@ -12,20 +12,37 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 interface SecretStore {
-    fun saveApiKey(apiKey: String)
+    fun saveApiKey(apiKey: String): Boolean
     fun loadApiKey(): String
 }
 
 class KeystoreSecretStore(context: Context) : SecretStore {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    override fun saveApiKey(apiKey: String) {
+    override fun saveApiKey(apiKey: String): Boolean {
         val trimmed = apiKey.trim()
         if (trimmed.isEmpty()) {
             prefs.edit().remove(KEY_ENCRYPTED_API_KEY).apply()
-            return
+            return true
         }
 
+        return try {
+            encryptAndStore(trimmed)
+            true
+        } catch (_: Exception) {
+            runCatching {
+                KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }.deleteEntry(KEY_ALIAS)
+            }
+            try {
+                encryptAndStore(trimmed)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    private fun encryptAndStore(trimmed: String) {
         val secretKey = getOrCreateSecretKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey)

@@ -3,8 +3,10 @@ package com.pulsevox.android.core
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
@@ -54,7 +56,7 @@ class ChimePlayer {
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                             .build()
                     )
@@ -69,11 +71,16 @@ class ChimePlayer {
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
 
-                track.write(pcm, 0, pcm.size)
-                track.play()
-                Thread.sleep(durationMs.toLong() + 60L)
-                track.stop()
-                track.release()
+                try {
+                    track.write(pcm, 0, pcm.size)
+                    track.play()
+                    delay(durationMs.toLong() + 60L)
+                } finally {
+                    runCatching { track.stop() }
+                    runCatching { track.release() }
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 // Keep chimes completely failure-safe
             }

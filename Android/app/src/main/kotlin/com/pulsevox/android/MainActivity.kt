@@ -90,26 +90,41 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
                     },
                     onSaveApiKey = { key ->
-                        settingsRepository.updateApiKey(key)
+                        val saved = settingsRepository.updateApiKey(key)
                         connectionStatus = null
-                        Toast.makeText(this, "API key saved encrypted on device.", Toast.LENGTH_SHORT).show()
+                        val message = if (saved) {
+                            "API key saved encrypted on device."
+                        } else {
+                            "Could not encrypt API key on this device."
+                        }
+                        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
                     },
                     onTestConnection = { key ->
                         if (!isTestingConnection) {
                             isTestingConnection = true
                             connectionStatus = null
                             scope.launch {
-                                val effectiveKey = key.trim().ifEmpty { settings.apiKey }
-                                connectionStatus = geminiClient.testConnection(
+                                val draftKey = key.trim()
+                                val effectiveKey = draftKey.ifEmpty { settings.apiKey }
+                                val result = geminiClient.testConnection(
                                     apiKey = effectiveKey,
-                                    modelId = AppSettings.DEFAULT_MODEL_ID
+                                    modelId = settings.modelId
                                 )
+                                connectionStatus = if (result.first && draftKey.isNotEmpty() && draftKey != settings.apiKey) {
+                                    true to "${result.second} (Tap Save Key to apply)"
+                                } else {
+                                    result
+                                }
                                 isTestingConnection = false
                             }
                         }
                     },
                     onUpdateSettings = { transform ->
+                        val previousModelId = settings.modelId
                         settingsRepository.updateSettings(transform)
+                        if (settingsRepository.settings.value.modelId != previousModelId) {
+                            connectionStatus = null
+                        }
                     },
                     onCopyHistory = { text ->
                         val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager

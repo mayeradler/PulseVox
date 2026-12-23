@@ -37,9 +37,9 @@ Native **Windows (.NET 9 WPF)** system-tray dictation app:
 ### Android — [`Android/`](Android/README.md)
 Native **Android Voice Keyboard (`InputMethodService`)** for Android devices — **also works system-wide across every app** (Messages, WhatsApp, Gmail, Chrome, and more) right alongside your default keyboard:
 - **Zero Floating Bubbles:** Tap the bottom-right keyboard switcher icon to open the dark glass voice panel in the keyboard area.
-- **Gemini Transcribe 1:** Fast HTTPS transcription via `gemini-transcribe-1` with direct cursor insertion (`InputConnection.commitText()`).
-- **Mobile-Friendly Controls:** Optional Auto-Listen on Switch, Auto-Return to Previous Keyboard, haptic feedback, optional chimes, live 14-bar waveform, and one-tap Undo.
-- **Encrypted Key Storage:** Saved locally with **Android Keystore** AES-256-GCM encryption.
+- **Standard & Live Dictation Modes:** Choose between **`gemini-transcribe-1`** (fast HTTPS transcription, insert on stop) and **`gemini-transcribe-live-1`** (real-time WebSocket streaming directly into the active text box as you speak, committing cleanly on stop via `InputConnection`).
+- **Mobile-Friendly Controls:** Optional Auto-Listen on Switch, Auto-Return to Previous Keyboard, configurable max recording length (1–5 min auto-stop), haptic feedback, optional media-volume chimes, live 14-bar waveform, and one-tap Undo.
+- **Encrypted Key Storage:** Saved locally with **Android Keystore** AES-256-GCM encryption in a masked, copy/cut-disabled input field.
 
 ## Getting Started
 

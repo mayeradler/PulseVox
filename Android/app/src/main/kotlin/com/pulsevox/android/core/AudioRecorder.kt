@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -17,20 +18,34 @@ import java.util.concurrent.atomic.AtomicBoolean
 data class RecordedAudio(
     val wavBytes: ByteArray,
     val durationMs: Long,
-    val peakRms: Float
+    val peakRms: Float,
+    val pcmByteCount: Long = wavBytes.size.toLong()
 )
 
 class AudioRecorder(
     private val sampleRate: Int = WavEncoder.DEFAULT_SAMPLE_RATE
 ) {
+    private class RecordingSession(
+        val record: AudioRecord,
+        val recordWavBuffer: Boolean,
+        val startTimeMs: Long
+    ) {
+        val pcmBuffer = ByteArrayOutputStream()
+        val bufferLock = Any()
+        val recordLock = Any()
+        val released = AtomicBoolean(false)
+        @Volatile
+        var totalPcmBytes: Long = 0L
+        @Volatile
+        var peakRms: Float = 0f
+        @Volatile
+        var readJob: Job? = null
+    }
+
+    private val stateLock = Any()
     private val isRecordingFlag = AtomicBoolean(false)
-    private var audioRecord: AudioRecord? = null
-    private var readJob: Job? = null
-    private val pcmBuffer = ByteArrayOutputStream()
-    private val bufferLock = Any()
-    private var startTimeMs: Long = 0L
     @Volatile
-    private var peakRms: Float = 0f
+    private var activeSession: RecordingSession? = null
 
     val isRecording: Boolean
         get() = isRecordingFlag.get()
@@ -38,84 +53,125 @@ class AudioRecorder(
     @SuppressLint("MissingPermission")
     fun start(
         scope: CoroutineScope,
+        recordWavBuffer: Boolean = true,
+        maxDurationMs: Long = DEFAULT_MAX_DURATION_MS,
+        onPcmChunk: ((ByteArray) -> Unit)? = null,
+        onMaxDurationReached: (() -> Unit)? = null,
         onAmplitude: (Float) -> Unit
     ): Boolean {
-        if (isRecordingFlag.get()) return true
+        synchronized(stateLock) {
+            if (isRecordingFlag.get()) return true
 
-        val minBufSize = AudioRecord.getMinBufferSize(
-            sampleRate,
-            AudioFormat.CHANNEL_IN_MONO,
-            AudioFormat.ENCODING_PCM_16BIT
-        )
-        if (minBufSize <= 0) return false
+            val minBufSize = AudioRecord.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            if (minBufSize <= 0) return false
 
-        val bufferSize = maxOf(minBufSize * 2, sampleRate / 5 * 2)
-        val record = createAudioRecord(bufferSize) ?: return false
+            val bufferSize = maxOf(minBufSize * 2, sampleRate / 5 * 2)
+            val record = createAudioRecord(bufferSize) ?: return false
+            val session = RecordingSession(
+                record = record,
+                recordWavBuffer = recordWavBuffer,
+                startTimeMs = System.currentTimeMillis()
+            )
+            activeSession = session
 
-        synchronized(bufferLock) {
-            pcmBuffer.reset()
-        }
-        peakRms = 0f
-        startTimeMs = System.currentTimeMillis()
-        audioRecord = record
+            return try {
+                record.startRecording()
+                if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                    activeSession = null
+                    releaseSessionRecord(session)
+                    return false
+                }
 
-        return try {
-            record.startRecording()
-            if (record.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                releaseRecord(record)
-                audioRecord = null
-                return false
-            }
+                isRecordingFlag.set(true)
+                session.readJob = scope.launch(Dispatchers.IO) {
+                    val shortBuf = ShortArray(READ_CHUNK_SAMPLES)
+                    val byteBuf = ByteArray(READ_CHUNK_SAMPLES * 2)
 
-            isRecordingFlag.set(true)
-            readJob = scope.launch(Dispatchers.IO) {
-                val shortBuf = ShortArray(READ_CHUNK_SAMPLES)
-                val byteBuf = ByteArray(READ_CHUNK_SAMPLES * 2)
+                    var hitMaxDuration = false
+                    try {
+                        while (isActive && isRecordingFlag.get() && activeSession === session) {
+                            if (System.currentTimeMillis() - session.startTimeMs >= maxDurationMs) {
+                                hitMaxDuration = true
+                                break
+                            }
+                            val readCount = record.read(shortBuf, 0, shortBuf.size)
+                            if (!isActive || !isRecordingFlag.get() || activeSession !== session) {
+                                break
+                            }
+                            if (readCount > 0) {
+                                val rms = WavEncoder.computeNormalizedRms(shortBuf, readCount)
+                                if (rms > session.peakRms) session.peakRms = rms
+                                onAmplitude(rms)
 
-                while (isActive && isRecordingFlag.get()) {
-                    val readCount = record.read(shortBuf, 0, shortBuf.size)
-                    if (readCount > 0) {
-                        val rms = WavEncoder.computeNormalizedRms(shortBuf, readCount)
-                        if (rms > peakRms) peakRms = rms
-                        onAmplitude(rms)
-
-                        val bb = ByteBuffer.wrap(byteBuf).order(ByteOrder.LITTLE_ENDIAN)
-                        bb.clear()
-                        for (i in 0 until readCount) {
-                            bb.putShort(shortBuf[i])
+                                val bb = ByteBuffer.wrap(byteBuf).order(ByteOrder.LITTLE_ENDIAN)
+                                bb.clear()
+                                for (i in 0 until readCount) {
+                                    bb.putShort(shortBuf[i])
+                                }
+                                val byteCount = readCount * 2
+                                session.totalPcmBytes += byteCount
+                                if (session.recordWavBuffer) {
+                                    synchronized(session.bufferLock) {
+                                        session.pcmBuffer.write(byteBuf, 0, byteCount)
+                                    }
+                                }
+                                if (onPcmChunk != null) {
+                                    onPcmChunk(byteBuf.copyOf(byteCount))
+                                }
+                            }
                         }
-                        synchronized(bufferLock) {
-                            pcmBuffer.write(byteBuf, 0, readCount * 2)
-                        }
+                    } finally {
+                        releaseSessionRecord(session)
+                    }
+                    if (hitMaxDuration && isRecordingFlag.get() && activeSession === session) {
+                        onMaxDurationReached?.invoke()
                     }
                 }
+                true
+            } catch (_: Exception) {
+                isRecordingFlag.set(false)
+                if (activeSession === session) {
+                    activeSession = null
+                }
+                releaseSessionRecord(session)
+                false
             }
-            true
-        } catch (_: Exception) {
-            isRecordingFlag.set(false)
-            releaseRecord(record)
-            audioRecord = null
-            false
         }
     }
 
     suspend fun stopAndGetWav(): RecordedAudio {
-        isRecordingFlag.set(false)
-        val record = audioRecord
-        audioRecord = null
+        val session: RecordingSession?
+        synchronized(stateLock) {
+            isRecordingFlag.set(false)
+            session = activeSession
+            activeSession = null
+        }
 
-        val job = readJob
-        readJob = null
-        releaseRecord(record)
-        job?.join()
+        if (session == null) {
+            return RecordedAudio(ByteArray(0), 0L, 0f, 0L)
+        }
 
-        val pcmBytes = synchronized(bufferLock) {
-            val out = pcmBuffer.toByteArray()
-            pcmBuffer.reset()
+        withContext(Dispatchers.IO) {
+            stopSessionRecord(session)
+            val job = session.readJob
+            if (job != null) {
+                job.join()
+            } else {
+                releaseSessionRecord(session)
+            }
+        }
+
+        val pcmBytes = synchronized(session.bufferLock) {
+            val out = if (session.recordWavBuffer) session.pcmBuffer.toByteArray() else ByteArray(0)
+            session.pcmBuffer.reset()
             out
         }
-        val durationMs = (System.currentTimeMillis() - startTimeMs).coerceAtLeast(0L)
-        val wavBytes = if (pcmBytes.isNotEmpty()) {
+        val durationMs = (System.currentTimeMillis() - session.startTimeMs).coerceAtLeast(0L)
+        val wavBytes = if (session.recordWavBuffer && pcmBytes.isNotEmpty()) {
             WavEncoder.encodePcm16MonoToWav(pcmBytes, sampleRate)
         } else {
             ByteArray(0)
@@ -123,22 +179,27 @@ class AudioRecorder(
         return RecordedAudio(
             wavBytes = wavBytes,
             durationMs = durationMs,
-            peakRms = peakRms
+            peakRms = session.peakRms,
+            pcmByteCount = session.totalPcmBytes
         )
     }
 
     fun cancel() {
-        isRecordingFlag.set(false)
-        val job = readJob
-        readJob = null
-        job?.cancel()
-        val record = audioRecord
-        audioRecord = null
-        releaseRecord(record)
-        synchronized(bufferLock) {
-            pcmBuffer.reset()
+        val session: RecordingSession?
+        synchronized(stateLock) {
+            isRecordingFlag.set(false)
+            session = activeSession
+            activeSession = null
         }
-        peakRms = 0f
+
+        if (session == null) return
+
+        val job = session.readJob
+        if (job != null) {
+            job.cancel()
+        } else {
+            releaseSessionRecord(session)
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -167,8 +228,7 @@ class AudioRecorder(
         return null
     }
 
-    private fun releaseRecord(record: AudioRecord?) {
-        if (record == null) return
+    private fun stopRecordOnly(record: AudioRecord) {
         try {
             if (record.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
                 record.stop()
@@ -176,14 +236,31 @@ class AudioRecorder(
         } catch (_: Exception) {
             // Ignore stop failures when tearing down
         }
-        try {
-            record.release()
-        } catch (_: Exception) {
-            // Ignore release failures when tearing down
+    }
+
+    private fun stopSessionRecord(session: RecordingSession) {
+        synchronized(session.recordLock) {
+            if (!session.released.get()) {
+                stopRecordOnly(session.record)
+            }
+        }
+    }
+
+    private fun releaseSessionRecord(session: RecordingSession) {
+        synchronized(session.recordLock) {
+            if (!session.released.compareAndSet(false, true)) return
+            stopRecordOnly(session.record)
+            try {
+                session.record.release()
+            } catch (_: Exception) {
+                // Ignore release failures when tearing down
+            }
         }
     }
 
     companion object {
+        const val SAMPLE_RATE = WavEncoder.DEFAULT_SAMPLE_RATE
+        const val DEFAULT_MAX_DURATION_MS = 5 * 60 * 1000L // 5 minutes
         private const val READ_CHUNK_SAMPLES = 512 // ~32 ms at 16 kHz
     }
 }

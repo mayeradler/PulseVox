@@ -19,25 +19,34 @@ class SettingsRepository private constructor(
         _settings.value = loadFromDisk()
     }
 
-    fun updateApiKey(apiKey: String) {
+    fun updateApiKey(apiKey: String): Boolean {
         val trimmed = apiKey.trim()
-        secretStore.saveApiKey(trimmed)
+        if (!secretStore.saveApiKey(trimmed)) {
+            return false
+        }
         _settings.value = _settings.value.copy(apiKey = trimmed)
+        return true
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         val updated = transform(_settings.value).let {
             it.copy(
-                modelId = AppSettings.DEFAULT_MODEL_ID,
-                chimeVolume = it.chimeVolume.coerceIn(0, 100)
+                modelId = AppSettings.sanitizeModelId(it.modelId),
+                chimeVolume = it.chimeVolume.coerceIn(0, 100),
+                maxRecordingMinutes = it.maxRecordingMinutes.coerceIn(
+                    AppSettings.MIN_RECORDING_MINUTES,
+                    AppSettings.MAX_RECORDING_MINUTES
+                )
             )
         }
         prefs.edit()
+            .putString(KEY_MODEL_ID, updated.modelId)
             .putBoolean(KEY_AUTO_LISTEN, updated.autoListenOnSwitch)
             .putBoolean(KEY_AUTO_SWITCH_BACK, updated.autoSwitchBackAfterDictation)
             .putBoolean(KEY_HAPTICS, updated.hapticsEnabled)
             .putBoolean(KEY_PLAY_CHIMES, updated.playChimes)
             .putInt(KEY_CHIME_VOLUME, updated.chimeVolume)
+            .putInt(KEY_MAX_RECORDING_MINUTES, updated.maxRecordingMinutes)
             .apply()
         _settings.value = updated
     }
@@ -65,12 +74,18 @@ class SettingsRepository private constructor(
     private fun loadFromDisk(): AppSettings {
         return AppSettings(
             apiKey = secretStore.loadApiKey(),
-            modelId = AppSettings.DEFAULT_MODEL_ID,
+            modelId = AppSettings.sanitizeModelId(
+                prefs.getString(KEY_MODEL_ID, AppSettings.DEFAULT_MODEL_ID)
+            ),
             autoListenOnSwitch = prefs.getBoolean(KEY_AUTO_LISTEN, true),
             autoSwitchBackAfterDictation = prefs.getBoolean(KEY_AUTO_SWITCH_BACK, false),
             hapticsEnabled = prefs.getBoolean(KEY_HAPTICS, true),
             playChimes = prefs.getBoolean(KEY_PLAY_CHIMES, false),
             chimeVolume = prefs.getInt(KEY_CHIME_VOLUME, 30).coerceIn(0, 100),
+            maxRecordingMinutes = prefs.getInt(
+                KEY_MAX_RECORDING_MINUTES,
+                AppSettings.DEFAULT_MAX_RECORDING_MINUTES
+            ).coerceIn(AppSettings.MIN_RECORDING_MINUTES, AppSettings.MAX_RECORDING_MINUTES),
             history = loadHistory()
         )
     }
@@ -114,11 +129,13 @@ class SettingsRepository private constructor(
 
     companion object {
         private const val PREFS_NAME = "pulsevox_prefs"
+        private const val KEY_MODEL_ID = "model_id"
         private const val KEY_AUTO_LISTEN = "auto_listen_on_switch"
         private const val KEY_AUTO_SWITCH_BACK = "auto_switch_back_after_dictation"
         private const val KEY_HAPTICS = "haptics_enabled"
         private const val KEY_PLAY_CHIMES = "play_chimes"
         private const val KEY_CHIME_VOLUME = "chime_volume"
+        private const val KEY_MAX_RECORDING_MINUTES = "max_recording_minutes"
         private const val KEY_HISTORY_JSON = "history_json"
 
         @Volatile

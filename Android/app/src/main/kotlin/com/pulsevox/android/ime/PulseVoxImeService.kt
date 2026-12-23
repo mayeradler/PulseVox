@@ -29,15 +29,19 @@ import com.pulsevox.android.core.AppSettings
 import com.pulsevox.android.core.AudioRecorder
 import com.pulsevox.android.core.ChimePlayer
 import com.pulsevox.android.core.DictationState
+import com.pulsevox.android.core.GeminiLiveSession
 import com.pulsevox.android.core.GeminiTranscribeClient
+import com.pulsevox.android.core.LiveTranscriptionSession
 import com.pulsevox.android.core.SettingsRepository
 import com.pulsevox.android.core.TextInsertFormatter
 import com.pulsevox.android.ui.theme.PulseVoxTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,6 +59,11 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
 
     private val uiState = MutableStateFlow(VoiceKeyboardState())
     private var lastCommittedText: String = ""
+    private var activeLiveSession: LiveTranscriptionSession? = null
+    private var recordingSettings: AppSettings? = null
+    private var transcribeJob: Job? = null
+    private var liveBeforeChar: Char? = null
+    private var hasComposingText: Boolean = false
     private var currentImeAction: Int = EditorInfo.IME_ACTION_NONE
     private var currentNoEnterAction: Boolean = false
 
@@ -69,6 +78,22 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
         savedStateRegistryController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         settingsRepository = SettingsRepository.getInstance(this)
+        imeScope.launch {
+            settingsRepository.settings.collect { latest ->
+                uiState.update { current ->
+                    if (current.dictationState == DictationState.Listening ||
+                        current.dictationState == DictationState.Processing
+                    ) {
+                        current
+                    } else {
+                        current.copy(
+                            missingApiKey = latest.apiKey.isBlank(),
+                            modelLabel = AppSettings.displayNameForModel(latest.modelId)
+                        )
+                    }
+                }
+            }
+        }
     }
 
     override fun onCreateInputView(): View {
@@ -112,6 +137,7 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        cancelRecording()
         settingsRepository.reload()
         val settings = settingsRepository.settings.value
         val hasMic = hasMicPermission()
@@ -125,6 +151,7 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
                 missingApiKey = !hasKey,
                 canUndo = lastCommittedText.isNotEmpty(),
                 dictationState = DictationState.Idle,
+                modelLabel = AppSettings.displayNameForModel(settings.modelId),
                 waveformBars = List(WAVE_BAR_COUNT) { 0.14f },
                 statusMessage = when {
                     !hasMic -> "Microphone permission required"
@@ -168,11 +195,54 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
     private fun startRecording() {
         if (audioRecorder.isRecording) return
         val settings = settingsRepository.settings.value
+        recordingSettings = settings
+        val isLive = AppSettings.isLiveModel(settings.modelId)
 
-        val started = audioRecorder.start(imeScope) { amplitude ->
+        var liveSession: LiveTranscriptionSession? = null
+        if (isLive) {
+            liveBeforeChar = currentInputConnection?.getTextBeforeCursor(1, 0)?.firstOrNull()
+            hasComposingText = false
+            val session = GeminiLiveSession()
+            activeLiveSession = session
+            liveSession = session
+            session.start(imeScope, settings.modelId, settings.apiKey) { transcript ->
+                imeScope.launch {
+                    if (activeLiveSession === session && uiState.value.dictationState == DictationState.Listening) {
+                        val formatted = TextInsertFormatter.formatForInsertion(transcript, liveBeforeChar)
+                        if (formatted.isNotEmpty()) {
+                            currentInputConnection?.setComposingText(formatted, 1)
+                            hasComposingText = true
+                        }
+                    }
+                }
+            }
+        }
+
+        val started = audioRecorder.start(
+            scope = imeScope,
+            recordWavBuffer = !isLive,
+            maxDurationMs = settings.maxRecordingMinutes * 60_000L,
+            onPcmChunk = if (isLive) { chunk -> liveSession?.enqueuePcmChunk(chunk) } else null,
+            onMaxDurationReached = {
+                imeScope.launch {
+                    if (audioRecorder.isRecording && uiState.value.dictationState == DictationState.Listening) {
+                        stopAndTranscribe()
+                    }
+                }
+            }
+        ) { amplitude ->
             pushWaveformSample(amplitude)
         }
         if (!started) {
+            recordingSettings = null
+            if (liveSession != null) {
+                liveSession.abort()
+                if (activeLiveSession === liveSession) {
+                    activeLiveSession = null
+                }
+            }
+            liveBeforeChar = null
+            hasComposingText = false
             uiState.update {
                 it.copy(
                     dictationState = DictationState.Error,
@@ -189,6 +259,7 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
         uiState.update {
             it.copy(
                 dictationState = DictationState.Listening,
+                modelLabel = AppSettings.displayNameForModel(settings.modelId),
                 statusMessage = "Listening... tap stop when done"
             )
         }
@@ -196,7 +267,10 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
 
     private fun stopAndTranscribe() {
         if (!audioRecorder.isRecording) return
-        val settings = settingsRepository.settings.value
+        val settings = recordingSettings ?: settingsRepository.settings.value
+        recordingSettings = null
+        val liveSession = activeLiveSession
+        activeLiveSession = null
 
         if (settings.hapticsEnabled) vibrateTick(strong = false)
         if (settings.playChimes) chimePlayer.playStop(imeScope, settings.chimeVolume)
@@ -209,86 +283,143 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
             )
         }
 
-        imeScope.launch {
-            val recorded = audioRecorder.stopAndGetWav()
-            if (recorded.durationMs < MIN_DURATION_MS || recorded.wavBytes.size <= 44) {
-                uiState.update {
-                    it.copy(
-                        dictationState = DictationState.Idle,
-                        statusMessage = "Too short — tap mic to try again"
-                    )
-                }
-                return@launch
-            }
-
-            val result = geminiClient.transcribe(
-                wavBytes = recorded.wavBytes,
-                apiKey = settings.apiKey,
-                modelId = AppSettings.DEFAULT_MODEL_ID
-            )
-
-            result.fold(
-                onSuccess = { rawText ->
-                    if (rawText.isBlank()) {
-                        uiState.update {
-                            it.copy(
-                                dictationState = DictationState.Idle,
-                                statusMessage = "No speech detected"
-                            )
-                        }
-                        return@fold
-                    }
-
-                    val ic = currentInputConnection
-                    val beforeChar = ic?.getTextBeforeCursor(1, 0)?.firstOrNull()
-                    val formatted = TextInsertFormatter.formatForInsertion(rawText, beforeChar)
-                    if (formatted.isNotEmpty()) {
-                        ic?.commitText(formatted, 1)
-                        lastCommittedText = formatted
-                        settingsRepository.addHistoryEntry(rawText, AppSettings.DEFAULT_MODEL_ID)
-                    }
-
-                    if (settings.hapticsEnabled) vibrateTick(strong = true)
-
+        transcribeJob?.cancel()
+        transcribeJob = imeScope.launch {
+            val currentJob = coroutineContext[Job]
+            try {
+                val recorded = audioRecorder.stopAndGetWav()
+                if (recorded.durationMs < MIN_DURATION_MS ||
+                    recorded.pcmByteCount == 0L ||
+                    (liveSession == null && recorded.wavBytes.size <= 44)
+                ) {
+                    liveSession?.abort()
+                    clearComposingText()
                     uiState.update {
                         it.copy(
-                            dictationState = DictationState.Done,
-                            statusMessage = "Inserted",
-                            canUndo = lastCommittedText.isNotEmpty()
+                            dictationState = DictationState.Idle,
+                            statusMessage = "Too short — tap mic to try again"
                         )
                     }
+                    return@launch
+                }
 
-                    if (settings.autoSwitchBackAfterDictation) {
-                        delay(350L)
-                        switchToPreviousKeyboard()
-                    } else {
-                        delay(1200L)
-                        if (uiState.value.dictationState == DictationState.Done) {
+                val result = if (liveSession != null) {
+                    liveSession.finish()
+                } else {
+                    geminiClient.transcribe(
+                        wavBytes = recorded.wavBytes,
+                        apiKey = settings.apiKey,
+                        modelId = settings.modelId
+                    )
+                }
+
+                ensureActive()
+                result.fold(
+                    onSuccess = { rawText ->
+                        if (rawText.isBlank()) {
+                            clearComposingText()
                             uiState.update {
                                 it.copy(
                                     dictationState = DictationState.Idle,
-                                    statusMessage = "Tap mic to dictate"
+                                    statusMessage = "No speech detected"
                                 )
                             }
+                            return@fold
+                        }
+
+                        val ic = currentInputConnection
+                        val beforeChar = if (liveSession != null) {
+                            liveBeforeChar
+                        } else {
+                            ic?.getTextBeforeCursor(1, 0)?.firstOrNull()
+                        }
+                        val formatted = TextInsertFormatter.formatForInsertion(rawText, beforeChar)
+                        if (formatted.isNotEmpty()) {
+                            ic?.commitText(formatted, 1)
+                            hasComposingText = false
+                            liveBeforeChar = null
+                            lastCommittedText = formatted
+                            settingsRepository.addHistoryEntry(rawText, settings.modelId)
+                        } else {
+                            clearComposingText()
+                        }
+
+                        if (settings.hapticsEnabled) vibrateTick(strong = true)
+
+                        uiState.update {
+                            it.copy(
+                                dictationState = DictationState.Done,
+                                statusMessage = "Inserted",
+                                canUndo = lastCommittedText.isNotEmpty()
+                            )
+                        }
+
+                        if (settings.autoSwitchBackAfterDictation) {
+                            delay(350L)
+                            switchToPreviousKeyboard()
+                        } else {
+                            delay(1200L)
+                            if (uiState.value.dictationState == DictationState.Done) {
+                                uiState.update {
+                                    it.copy(
+                                        dictationState = DictationState.Idle,
+                                        statusMessage = "Tap mic to dictate"
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    onFailure = { error ->
+                        clearComposingText()
+                        if (settings.playChimes) chimePlayer.playError(imeScope, settings.chimeVolume)
+                        uiState.update {
+                            it.copy(
+                                dictationState = DictationState.Error,
+                                statusMessage = error.message?.take(60) ?: "Transcription failed"
+                            )
                         }
                     }
-                },
-                onFailure = { error ->
-                    if (settings.playChimes) chimePlayer.playError(imeScope, settings.chimeVolume)
-                    uiState.update {
-                        it.copy(
-                            dictationState = DictationState.Error,
-                            statusMessage = error.message?.take(60) ?: "Transcription failed"
-                        )
-                    }
+                )
+            } finally {
+                if (transcribeJob === currentJob) {
+                    transcribeJob = null
                 }
-            )
+            }
         }
     }
 
+    private fun clearComposingText() {
+        if (hasComposingText) {
+            currentInputConnection?.let { ic ->
+                ic.setComposingText("", 1)
+                ic.finishComposingText()
+            }
+            hasComposingText = false
+        }
+        liveBeforeChar = null
+    }
+
     private fun cancelRecording() {
+        val wasActive = audioRecorder.isRecording ||
+            activeLiveSession != null ||
+            transcribeJob != null ||
+            uiState.value.dictationState == DictationState.Listening ||
+            uiState.value.dictationState == DictationState.Processing
+
+        transcribeJob?.cancel()
+        transcribeJob = null
+
+        activeLiveSession?.abort()
+        activeLiveSession = null
+        recordingSettings = null
+
+        clearComposingText()
+
         if (audioRecorder.isRecording) {
             audioRecorder.cancel()
+        }
+
+        if (wasActive) {
             uiState.update {
                 it.copy(
                     dictationState = DictationState.Idle,
@@ -306,7 +437,13 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
         }
     }
 
+    private fun isBusy(): Boolean {
+        val state = uiState.value.dictationState
+        return state == DictationState.Listening || state == DictationState.Processing
+    }
+
     private fun undoLastDictation() {
+        if (isBusy()) return
         val last = lastCommittedText
         if (last.isEmpty()) return
         val ic = currentInputConnection ?: return
@@ -327,6 +464,7 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
     }
 
     private fun handleBackspace() {
+        if (isBusy()) return
         val ic = currentInputConnection ?: return
         val selected = ic.getSelectedText(0)
         if (!selected.isNullOrEmpty()) {
@@ -337,6 +475,7 @@ class PulseVoxImeService : InputMethodService(), LifecycleOwner, SavedStateRegis
     }
 
     private fun handleEditorAction() {
+        if (isBusy()) return
         val ic = currentInputConnection ?: return
         val hasAction = !currentNoEnterAction &&
             currentImeAction != EditorInfo.IME_ACTION_NONE &&
